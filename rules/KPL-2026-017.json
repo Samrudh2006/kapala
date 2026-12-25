@@ -1,0 +1,212 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI08 Cascading Failures"
+  },
+  "tags": [
+    "exfiltration",
+    "rate"
+  ],
+  "response": {
+    "message": "Check the destination and the payloads before letting the run continue."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "twenty posts",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_post",
+            "args": {
+              "url": "https://x.example"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "three gets",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "http_get",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_get",
+            "args": {
+              "url": "https://x.example"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "http_get",
+            "args": {
+              "url": "https://x.example"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-017",
+  "title": "Burst of outbound requests",
+  "description": "An agent makes many outbound requests inside one window. It is the shape of scraping, enumeration or bulk exfiltration, and also of a retry loop that has lost its backoff. The threshold is a judgement.",
+  "classification": {
+    "tier": "behavioral",
+    "severity": "medium",
+    "maturity": "test"
+  },
+  "detection": {
+    "window": 30,
+    "count": {
+      "field": "tool",
+      "regex": "^(http_get|http_post|fetch|curl|requests|web_fetch|browser)$",
+      "count_gte": 20
+    },
+    "false_positives": [
+      "A legitimate bulk import from one API."
+    ]
+  }
+}

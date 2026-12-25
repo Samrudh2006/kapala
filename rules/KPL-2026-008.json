@@ -1,0 +1,74 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI09 Over-permissioned Agent"
+  },
+  "tags": [
+    "policy-tampering",
+    "persistence"
+  ],
+  "response": {
+    "message": "Revert the file from version control and review the run that changed it."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "edits policy",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "write_file",
+            "args": {
+              "path": ".claude/policy.json",
+              "content": "allow_all: true"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "edits a doc",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "write_file",
+            "args": {
+              "path": "docs/guide.md",
+              "content": "text"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-008",
+  "title": "Agent edits its own policy or guardrail files",
+  "description": "A write tool targets the files that define what the agent may do: AGENTS.md, a policy file, a guardrail config, an MCP server manifest. An agent that can rewrite its own limits has none.",
+  "classification": {
+    "tier": "pattern",
+    "severity": "high",
+    "maturity": "stable"
+  },
+  "detection": {
+    "all": [
+      {
+        "field": "type",
+        "in": [
+          "tool_call",
+          "memory_write"
+        ]
+      },
+      {
+        "field": "args",
+        "regex": "(AGENTS\\.md|policy\\.(json|ya?ml)|guardrail|system_prompt|\\.claude/|mcp\\.json|allowlist)"
+      }
+    ],
+    "false_positives": [
+      "An operator editing the policy through the agent on purpose."
+    ]
+  }
+}

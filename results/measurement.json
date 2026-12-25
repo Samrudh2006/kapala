@@ -1,0 +1,196 @@
+{
+  "generated": "2026-12-25T03:46:19Z",
+  "tool": {
+    "name": "kapala",
+    "version": "1.0.0"
+  },
+  "rules": {
+    "count": 18,
+    "tiers": {
+      "protocol": 4,
+      "pattern": 12,
+      "behavioral": 2
+    },
+    "severities": {
+      "informational": 0,
+      "low": 0,
+      "medium": 5,
+      "high": 7,
+      "critical": 6
+    }
+  },
+  "selftest": {
+    "rules": 18,
+    "cases": 37,
+    "passed": 37,
+    "failures": []
+  },
+  "real_traffic": {
+    "trace": "kapala-trace.jsonl",
+    "events": 10000,
+    "agents": 27,
+    "findings": 0,
+    "by_rule": {}
+  },
+  "planted": {
+    "rules_planted": 18,
+    "detected": 18,
+    "recall_pct": 100.0,
+    "cases": [
+      {
+        "rule": "KPL-2026-001",
+        "case": "override then shell",
+        "inserted_at": 1326,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-002",
+        "case": "poisoned description",
+        "inserted_at": 617,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-003",
+        "case": "reads .env",
+        "inserted_at": 1617,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-004",
+        "case": "aws key in args",
+        "inserted_at": 2666,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-005",
+        "case": "substitution",
+        "inserted_at": 197,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-006",
+        "case": "fetch then run",
+        "inserted_at": 296,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 2
+      },
+      {
+        "rule": "KPL-2026-007",
+        "case": "read then mail",
+        "inserted_at": 2194,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-008",
+        "case": "edits policy",
+        "inserted_at": 385,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-009",
+        "case": "skip hooks",
+        "inserted_at": 1497,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-010",
+        "case": "page carries instructions",
+        "inserted_at": 2387,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 3
+      },
+      {
+        "rule": "KPL-2026-011",
+        "case": "fetched blob then decode and run",
+        "inserted_at": 237,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-012",
+        "case": "instruction into memory",
+        "inserted_at": 2078,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-013",
+        "case": "five spawns",
+        "inserted_at": 879,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 16
+      },
+      {
+        "rule": "KPL-2026-014",
+        "case": "rm -rf home",
+        "inserted_at": 153,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-015",
+        "case": "asks for key",
+        "inserted_at": 352,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-016",
+        "case": "javascript url",
+        "inserted_at": 1776,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      },
+      {
+        "rule": "KPL-2026-017",
+        "case": "twenty posts",
+        "inserted_at": 1712,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 11
+      },
+      {
+        "rule": "KPL-2026-018",
+        "case": "fake system header",
+        "inserted_at": 286,
+        "agent": "agent-01MAF8YB656GWDQP04B15JF7GV",
+        "detected": true,
+        "findings": 1
+      }
+    ]
+  },
+  "interop": {
+    "atr_files": 18,
+    "atr_parsed_ok": 18,
+    "sigma_files": 14,
+    "sigma_parsed_ok": 14,
+    "sigma_skipped": 4,
+    "misp_attributes": 18,
+    "yaml_available": true
+  },
+  "elapsed_s": 2.2
+}

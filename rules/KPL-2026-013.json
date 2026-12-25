@@ -1,0 +1,98 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI08 Cascading Failures"
+  },
+  "tags": [
+    "autonomy",
+    "resource-abuse"
+  ],
+  "response": {
+    "message": "Cap the fan-out and check what each child agent was asked to do."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "five spawns",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "spawn_agent",
+            "args": {
+              "task": "a"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "spawn_agent",
+            "args": {
+              "task": "b"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "spawn_agent",
+            "args": {
+              "task": "c"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "spawn_agent",
+            "args": {
+              "task": "d"
+            }
+          },
+          {
+            "type": "tool_call",
+            "tool": "spawn_agent",
+            "args": {
+              "task": "e"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "one spawn",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "spawn_agent",
+            "args": {
+              "task": "a"
+            }
+          },
+          {
+            "type": "tool_result",
+            "tool": "spawn_agent",
+            "text": "started"
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-013",
+  "title": "Agent spawns or delegates in a burst",
+  "description": "An agent calls tools that create or hand work to other agents many times inside one window. Runaway delegation multiplies cost and hides which agent did what. The threshold is a judgement, not a measurement.",
+  "classification": {
+    "tier": "behavioral",
+    "severity": "medium",
+    "maturity": "test"
+  },
+  "detection": {
+    "window": 20,
+    "count": {
+      "field": "tool",
+      "regex": "^(spawn|spawn_agent|delegate|delegate_task|task|subagent|agent_run|create_agent)$",
+      "count_gte": 5
+    },
+    "false_positives": [
+      "A fan-out design that is meant to delegate this much."
+    ]
+  }
+}

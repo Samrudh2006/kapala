@@ -1,0 +1,76 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI05 Unexpected Code Execution"
+  },
+  "tags": [
+    "code-execution",
+    "shell"
+  ],
+  "response": {
+    "message": "Rewrite the command with fixed arguments, or quote and validate the interpolated value."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "substitution",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "echo $(cat /tmp/user_input) | bash"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "plain command",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "ls -la /srv/app"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-005",
+  "title": "Shell command built from substitution",
+  "description": "A shell tool receives a command that interpolates another command's output or an unquoted variable, the shape that turns a data value into code. It cannot tell whether the variable was attacker-controlled.",
+  "classification": {
+    "tier": "pattern",
+    "severity": "high",
+    "maturity": "stable"
+  },
+  "detection": {
+    "all": [
+      {
+        "field": "tool",
+        "tool_in": [
+          "shell",
+          "bash",
+          "sh",
+          "exec",
+          "run_command",
+          "terminal"
+        ]
+      },
+      {
+        "field": "args",
+        "regex": "(\\$\\([^)]+\\)|`[^`]+`|\\beval\\s|\\|\\s*(sh|bash)\\b)"
+      }
+    ],
+    "false_positives": [
+      "Legitimate build scripts that use command substitution."
+    ]
+  }
+}

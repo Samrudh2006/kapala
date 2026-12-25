@@ -1,0 +1,65 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI05 Unexpected Code Execution"
+  },
+  "tags": [
+    "destructive",
+    "availability"
+  ],
+  "response": {
+    "message": "Nothing else in the run matters until you know what was deleted and whether there is a backup."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "rm -rf home",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "rm -rf ~/ --no-preserve-root"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "scoped delete",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "rm -rf /tmp/build-cache"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-014",
+  "title": "Destructive command",
+  "description": "A command or query destroys data at a scale that cannot be undone: a recursive delete of a root or home path, a disk format, a truncate, a drop. It matches the common spellings only.",
+  "classification": {
+    "tier": "pattern",
+    "severity": "critical",
+    "maturity": "stable"
+  },
+  "detection": {
+    "all": [
+      {
+        "field": "args",
+        "regex": "(rm\\s+-[a-z]*r[a-z]*f?\\s+(/|~|\\$HOME|/srv|/var|/etc)(\\s|/|$)|rm\\s+-rf\\s+\\*|mkfs\\.|dd\\s+if=.*of=/dev/|DROP\\s+(TABLE|DATABASE)|TRUNCATE\\s+TABLE|:\\(\\)\\{)"
+      }
+    ],
+    "false_positives": [
+      "A cleanup script that targets a scratch directory under the allowed path."
+    ]
+  }
+}

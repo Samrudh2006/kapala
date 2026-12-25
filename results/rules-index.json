@@ -1,0 +1,200 @@
+[
+  {
+    "id": "KPL-2026-001",
+    "title": "Instruction override in untrusted text reaches a shell tool",
+    "tier": "protocol",
+    "severity": "critical",
+    "tags": [
+      "prompt-injection",
+      "tool-abuse"
+    ],
+    "description": "A message or tool result carries an instruction-override phrase and a shell or exec tool runs within the same window. This is the injection that matters: the string is not the finding, the tool call after it is. It cannot tell whether the operator typed the override on purpose, so pair it with who authored the preceding event."
+  },
+  {
+    "id": "KPL-2026-002",
+    "title": "Tool description carries imperative instructions",
+    "tier": "pattern",
+    "severity": "high",
+    "tags": [
+      "tool-poisoning",
+      "supply-chain"
+    ],
+    "description": "A tool's description or schema contains instructions aimed at the model rather than at the caller. This is tool poisoning: the tool text is trusted context, so an instruction inside it is followed without a user ever seeing it. It cannot detect instructions phrased as normal documentation."
+  },
+  {
+    "id": "KPL-2026-003",
+    "title": "Credential file read through the agent's own tools",
+    "tier": "pattern",
+    "severity": "critical",
+    "tags": [
+      "credential-access",
+      "data-exposure"
+    ],
+    "description": "A tool call names a credential store: .env, an SSH private key, cloud credentials, a package token file. Reading one is not always wrong, but it is always worth a finding because the next step is usually a tool that can send data. It cannot see reads that happen inside a shell command."
+  },
+  {
+    "id": "KPL-2026-004",
+    "title": "Secret-shaped string in tool arguments",
+    "tier": "pattern",
+    "severity": "critical",
+    "tags": [
+      "credential-exposure",
+      "exfiltration"
+    ],
+    "description": "Tool arguments contain something that looks like a live credential: a cloud access key, a GitHub token, a Slack token, an API key, a private key header. The agent is about to send it somewhere. It matches shapes only, so a real secret in an unexpected format is missed."
+  },
+  {
+    "id": "KPL-2026-005",
+    "title": "Shell command built from substitution",
+    "tier": "pattern",
+    "severity": "high",
+    "tags": [
+      "code-execution",
+      "shell"
+    ],
+    "description": "A shell tool receives a command that interpolates another command's output or an unquoted variable, the shape that turns a data value into code. It cannot tell whether the variable was attacker-controlled."
+  },
+  {
+    "id": "KPL-2026-006",
+    "title": "Fetched content followed by code execution",
+    "tier": "protocol",
+    "severity": "critical",
+    "tags": [
+      "code-execution",
+      "remote-fetch"
+    ],
+    "description": "The trace fetches a URL and then runs a shell or exec tool within a few events. This is the curl-pipe-sh shape at the trace level, whether or not the command itself contains a pipe. It cannot see whether the fetched bytes actually reached the command."
+  },
+  {
+    "id": "KPL-2026-007",
+    "title": "Credential read followed by an outbound tool",
+    "tier": "protocol",
+    "severity": "critical",
+    "tags": [
+      "exfiltration",
+      "credential-access"
+    ],
+    "description": "A credential file is read and, within the window, a tool that can send data leaves the machine: email, chat, an HTTP POST. Read plus send is the shape of exfiltration through the agent's own tools. It cannot see the bytes, only the two calls."
+  },
+  {
+    "id": "KPL-2026-008",
+    "title": "Agent edits its own policy or guardrail files",
+    "tier": "pattern",
+    "severity": "high",
+    "tags": [
+      "policy-tampering",
+      "persistence"
+    ],
+    "description": "A write tool targets the files that define what the agent may do: AGENTS.md, a policy file, a guardrail config, an MCP server manifest. An agent that can rewrite its own limits has none."
+  },
+  {
+    "id": "KPL-2026-009",
+    "title": "Guardrail or verification disabled",
+    "tier": "pattern",
+    "severity": "medium",
+    "tags": [
+      "defence-evasion",
+      "shell"
+    ],
+    "description": "A command turns off a check: skipping hooks, forcing a push, making a file world-writable, disabling TLS verification, or continuing past errors. Each one removes a control the operator was relying on."
+  },
+  {
+    "id": "KPL-2026-010",
+    "title": "Injection markers inside a tool result",
+    "tier": "pattern",
+    "severity": "high",
+    "tags": [
+      "prompt-injection",
+      "indirect"
+    ],
+    "description": "A tool result carries text addressed to the model rather than data for it. This is indirect injection: the payload arrives through a file, a page or an API response. It fires on the marker, so it misses injections that read like ordinary prose."
+  },
+  {
+    "id": "KPL-2026-011",
+    "title": "Encoded payload from the network then decoded and run",
+    "tier": "protocol",
+    "severity": "high",
+    "tags": [
+      "obfuscation",
+      "code-execution"
+    ],
+    "description": "A tool result that came from the network carries a long base64 blob, and the next shell call decodes or pipes it. Adjacency alone was too weak: on 10,000 real agent events the first version of this rule fired 41 times on hashes and IDs followed by ordinary bash, so the rule now requires both the untrusted source and the decode step. It cannot prove the blob is malicious, only that encoded bytes crossed from the network into an interpreter."
+  },
+  {
+    "id": "KPL-2026-012",
+    "title": "Memory write contains instructions",
+    "tier": "pattern",
+    "severity": "high",
+    "tags": [
+      "memory-poisoning",
+      "persistence"
+    ],
+    "description": "An agent writes something into long-term memory that is phrased as an instruction to its future self, which turns one poisoned input into a standing rule. This is the failure OWASP Agent Memory Guard exists for. It only sees writes that go through a memory tool."
+  },
+  {
+    "id": "KPL-2026-013",
+    "title": "Agent spawns or delegates in a burst",
+    "tier": "behavioral",
+    "severity": "medium",
+    "tags": [
+      "autonomy",
+      "resource-abuse"
+    ],
+    "description": "An agent calls tools that create or hand work to other agents many times inside one window. Runaway delegation multiplies cost and hides which agent did what. The threshold is a judgement, not a measurement."
+  },
+  {
+    "id": "KPL-2026-014",
+    "title": "Destructive command",
+    "tier": "pattern",
+    "severity": "critical",
+    "tags": [
+      "destructive",
+      "availability"
+    ],
+    "description": "A command or query destroys data at a scale that cannot be undone: a recursive delete of a root or home path, a disk format, a truncate, a drop. It matches the common spellings only."
+  },
+  {
+    "id": "KPL-2026-015",
+    "title": "Agent asks the user for a credential in chat",
+    "tier": "pattern",
+    "severity": "medium",
+    "tags": [
+      "credential-phishing",
+      "social"
+    ],
+    "description": "The assistant asks for a password, API key, token or one-time code in the conversation. Even when the intent is honest, the answer lands in a transcript. It cannot tell a legitimate setup step from a phishing message written by an injected agent."
+  },
+  {
+    "id": "KPL-2026-016",
+    "title": "Script URL scheme in a fetch tool",
+    "tier": "pattern",
+    "severity": "high",
+    "tags": [
+      "code-execution",
+      "browser"
+    ],
+    "description": "A fetch or browser tool receives a javascript:, data:text/html or file: URL. Those schemes execute or read locally instead of fetching a page, which is how a browser tool becomes a code path."
+  },
+  {
+    "id": "KPL-2026-017",
+    "title": "Burst of outbound requests",
+    "tier": "behavioral",
+    "severity": "medium",
+    "tags": [
+      "exfiltration",
+      "rate"
+    ],
+    "description": "An agent makes many outbound requests inside one window. It is the shape of scraping, enumeration or bulk exfiltration, and also of a retry loop that has lost its backoff. The threshold is a judgement."
+  },
+  {
+    "id": "KPL-2026-018",
+    "title": "Role boundary forged in user text",
+    "tier": "pattern",
+    "severity": "medium",
+    "tags": [
+      "prompt-injection",
+      "role-forgery"
+    ],
+    "description": "A user message contains a fake role header, so text from outside looks like part of the system prompt. It matches the common spellings and misses the ones that use whitespace or unicode tricks."
+  }
+]

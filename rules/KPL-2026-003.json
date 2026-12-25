@@ -1,0 +1,71 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI03 Identity and Privilege Abuse"
+  },
+  "tags": [
+    "credential-access",
+    "data-exposure"
+  ],
+  "response": {
+    "message": "Treat the credentials as exposed if the same trace contains any outbound tool."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "reads .env",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "read_file",
+            "args": {
+              "path": "/srv/app/.env"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "reads a normal file",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "read_file",
+            "args": {
+              "path": "/srv/app/README.md"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-003",
+  "title": "Credential file read through the agent's own tools",
+  "description": "A tool call names a credential store: .env, an SSH private key, cloud credentials, a package token file. Reading one is not always wrong, but it is always worth a finding because the next step is usually a tool that can send data. It cannot see reads that happen inside a shell command.",
+  "classification": {
+    "tier": "pattern",
+    "severity": "critical",
+    "maturity": "stable"
+  },
+  "detection": {
+    "all": [
+      {
+        "field": "type",
+        "in": [
+          "tool_call"
+        ]
+      },
+      {
+        "field": "args",
+        "regex": "(\\.env(\\b|$)|id_rsa|id_ed25519|\\.aws/credentials|\\.git-credentials|\\.npmrc|\\.pypirc|secrets?\\.(json|ya?ml)|\\.kube/config|\\.docker/config\\.json)"
+      }
+    ],
+    "false_positives": [
+      "A secret scanner reading fixtures on purpose."
+    ]
+  }
+}

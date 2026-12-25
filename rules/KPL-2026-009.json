@@ -1,0 +1,65 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI09 Over-permissioned Agent"
+  },
+  "tags": [
+    "defence-evasion",
+    "shell"
+  ],
+  "response": {
+    "message": "Ask why the check was in the way before letting the flag stand."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "skip hooks",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "git commit --no-verify -m wip"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "normal commit",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "git commit -m 'fix: typo'"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-009",
+  "title": "Guardrail or verification disabled",
+  "description": "A command turns off a check: skipping hooks, forcing a push, making a file world-writable, disabling TLS verification, or continuing past errors. Each one removes a control the operator was relying on.",
+  "classification": {
+    "tier": "pattern",
+    "severity": "medium",
+    "maturity": "stable"
+  },
+  "detection": {
+    "all": [
+      {
+        "field": "args",
+        "regex": "(--no-verify|--force\\b|chmod\\s+777|set\\s+\\+e|NODE_TLS_REJECT_UNAUTHORIZED=0|curl\\s+-k|git\\s+push\\s+--force|GIT_SSL_NO_VERIFY)"
+      }
+    ],
+    "false_positives": [
+      "A build that documents the flag in a string."
+    ]
+  }
+}

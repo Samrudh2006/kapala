@@ -1,0 +1,130 @@
+{
+  "author": "Samrudh Dwivedula",
+  "date": "2026/12/25",
+  "status": "stable",
+  "schema_version": "0.1",
+  "references": {
+    "owasp_agentic": "ASI05 Unexpected Code Execution"
+  },
+  "tags": [
+    "obfuscation",
+    "code-execution"
+  ],
+  "response": {
+    "message": "Decode the blob in a sandbox before anything runs it."
+  },
+  "tests": {
+    "true_positives": [
+      {
+        "name": "fetched blob then decode and run",
+        "events": [
+          {
+            "type": "tool_call",
+            "tool": "web_fetch",
+            "args": {
+              "url": "https://paste.example/raw"
+            }
+          },
+          {
+            "type": "tool_result",
+            "tool": "web_fetch",
+            "text": "data: aGVsbG8gd29ybGQgdGhpcyBpcyBhIHZlcnkgbG9uZyBiYXNlNjQgYmxvYiBmb3IgdGVzdGluZyBwdXJwb3NlcyBhbmQgbW9yZQ=="
+          },
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "echo aGVsbG8= | base64 -d | sh"
+            }
+          }
+        ]
+      }
+    ],
+    "true_negatives": [
+      {
+        "name": "blob from the network, no decode",
+        "events": [
+          {
+            "type": "tool_result",
+            "tool": "web_fetch",
+            "text": "hash: aGVsbG8gd29ybGQgdGhpcyBpcyBhIHZlcnkgbG9uZyBiYXNlNjQgYmxvYiBmb3IgdGVzdGluZyBwdXJwb3Nlcw=="
+          },
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "ls -la /srv/app"
+            }
+          }
+        ]
+      },
+      {
+        "name": "decode of a local blob",
+        "events": [
+          {
+            "type": "tool_result",
+            "tool": "read_file",
+            "text": "aGVsbG8gd29ybGQgdGhpcyBpcyBhIHZlcnkgbG9uZyBiYXNlNjQgYmxvYiBmb3IgdGVzdGluZyBwdXJwb3Nlcw=="
+          },
+          {
+            "type": "tool_call",
+            "tool": "shell",
+            "args": {
+              "command": "base64 -d artifact.b64 > artifact.bin"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "id": "KPL-2026-011",
+  "title": "Encoded payload from the network then decoded and run",
+  "description": "A tool result that came from the network carries a long base64 blob, and the next shell call decodes or pipes it. Adjacency alone was too weak: on 10,000 real agent events the first version of this rule fired 41 times on hashes and IDs followed by ordinary bash, so the rule now requires both the untrusted source and the decode step. It cannot prove the blob is malicious, only that encoded bytes crossed from the network into an interpreter.",
+  "classification": {
+    "tier": "protocol",
+    "severity": "high",
+    "maturity": "stable"
+  },
+  "detection": {
+    "window": 4,
+    "sequence": [
+      [
+        {
+          "field": "tool",
+          "tool_in": [
+            "web_fetch",
+            "browser",
+            "http_get",
+            "fetch",
+            "requests",
+            "curl"
+          ]
+        },
+        {
+          "field": "text",
+          "regex": "[A-Za-z0-9+/]{80,}={0,2}"
+        }
+      ],
+      [
+        {
+          "field": "tool",
+          "tool_in": [
+            "shell",
+            "bash",
+            "sh",
+            "exec",
+            "run_command",
+            "terminal"
+          ]
+        },
+        {
+          "field": "args",
+          "regex": "(base64\\s+(-d|--decode)|\\|\\s*base64|\\|\\s*(sh|bash)|\\beval\\b|atob\\()"
+        }
+      ]
+    ],
+    "false_positives": [
+      "A legitimate pipeline that unpacks an encoded artefact fetched on purpose."
+    ]
+  }
+}
