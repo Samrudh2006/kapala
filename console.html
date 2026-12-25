@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>kapala console - scan a trace in the browser</title>
+<meta name="description" content="Run kapala's detection engine on a real agent trace in this tab. Pyodide loads the same kapala.py that ships in the repo; nothing is uploaded.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
+<style>
+  .console-wrap { padding: 24px 0 60px; }
+  .console-head { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; }
+  .console-head h1 { font-size: clamp(22px, 3vw, 32px); margin: 0; letter-spacing: -0.01em; }
+  .status { font-size: 13px; color: var(--muted); border: 1px solid var(--line); border-radius: 999px; padding: 4px 12px; }
+  .status.ready { color: var(--accent); border-color: #1f4b3a; }
+  .status.failed { color: var(--severe); border-color: #4b1f22; }
+  .term { border: 1px solid var(--line); border-radius: 10px; background: #0d1014; overflow: hidden; }
+  .term .bar { display: flex; gap: 10px; align-items: center; padding: 9px 13px; background: var(--panel-2); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+  .term .bar .spacer { margin-left: auto; }
+  .term pre { margin: 0; padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: #cfd6de; white-space: pre-wrap; max-height: 70vh; overflow: auto; }
+  .sev-critical { color: #ff6b6b; font-weight: 600; }
+  .sev-high { color: #ff9f45; font-weight: 600; }
+  .sev-medium { color: #e8b53c; font-weight: 600; }
+  .resp { color: var(--accent); }
+  .ev { color: #9aa4b0; }
+  .meta { color: var(--muted); }
+  .controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0; }
+  .controls select, .controls button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; font-size: 14px; font-family: inherit; cursor: pointer; }
+  .controls button.primary { background: var(--accent); color: #06231a; border-color: var(--accent); font-weight: 600; }
+  .controls button:disabled { opacity: .55; cursor: default; }
+  .hint { color: var(--muted); font-size: 13px; }
+  @media (max-width: 560px) {
+    .term .bar { flex-wrap: wrap; gap: 4px; }
+    .term .bar .spacer { margin-left: 0; width: 100%; }
+    .controls select { width: 100%; }
+    .console-head h1 { font-size: 24px; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap console-wrap">
+  <div class="console-head">
+    <h1>kapala console</h1>
+    <span class="status" id="status">loading the engine...</span>
+    <a class="btn small" href="./index.html" style="margin-left:auto">back to the page</a>
+  </div>
+  <p class="lede" style="font-size:16px;margin:0 0 14px">
+    The same <code>kapala.py</code> that ships in the repo, running in this tab on Pyodide. Pick a trace, run the scan,
+    read the findings. Nothing is uploaded: the file is read in the browser and never leaves it.
+  </p>
+  <div class="controls">
+    <select id="trace">
+      <option value="examples/sample-trace.jsonl">examples/sample-trace.jsonl - 10 events, 7 findings</option>
+      <option value="examples/quiet-trace.jsonl">examples/quiet-trace.jsonl - benign agent work, 0 findings</option>
+    </select>
+    <button class="primary" id="run" disabled>Run the scan</button>
+    <span class="hint" id="hint">first load downloads the Python runtime (~10 MB), then it is cached</span>
+  </div>
+  <div class="term">
+    <div class="bar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span></span><span class="spacer" id="timing"></span></div>
+    <pre id="out">waiting for the engine...</pre>
+  </div>
+</div>
+<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+(function () {
+  "use strict";
+  var statusEl = document.getElementById("status");
+  var out = document.getElementById("out");
+  var runBtn = document.getElementById("run");
+  var traceSel = document.getElementById("trace");
+  var pathEl = document.getElementById("path");
+  var timing = document.getElementById("timing");
+  var pyodide = null;
+
+  function colour(text) {
+    return text.split("\n").map(function (line) {
+      var esc = line.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      if (/^\[CRITICAL/.test(line)) return '<span class="sev-critical">' + esc + "</span>";
+      if (/^\[HIGH/.test(line)) return '<span class="sev-high">' + esc + "</span>";
+      if (/^\[MEDIUM/.test(line)) return '<span class="sev-medium">' + esc + "</span>";
+      if (/^\s+response:/.test(line)) return '<span class="resp">' + esc + "</span>";
+      if (/^\s+- #/.test(line)) return '<span class="ev">' + esc + "</span>";
+      if (/^\s+agent /.test(line)) return '<span class="meta">' + esc + "</span>";
+      return esc;
+    }).join("\n");
+  }
+
+  async function boot() {
+    try {
+      pyodide = await loadPyodide();
+      pyodide.FS.mkdirTree("/kapala");
+      var files = ["kapala.py", "examples/sample-trace.jsonl", "examples/quiet-trace.jsonl"];
+      var ruleIndex = await (await fetch("results/rules-index.json")).json();
+      ruleIndex.forEach(function (r) { files.push("rules/" + r.id + ".json"); });
+      for (var i = 0; i < files.length; i++) {
+        var res = await fetch(files[i]);
+        if (!res.ok) throw new Error("cannot fetch " + files[i]);
+        var text = await res.text();
+        var parts = files[i].split("/");
+        if (parts.length > 1) pyodide.FS.mkdirTree("/kapala/" + parts.slice(0, -1).join("/"));
+        pyodide.FS.writeFile("/kapala/" + files[i], text);
+      }
+      pyodide.runPython('import sys, os\nos.chdir("/kapala")\nsys.path.insert(0, "/kapala")');
+      statusEl.textContent = "engine ready - " + ruleIndex.length + " rules loaded";
+      statusEl.className = "status ready";
+      runBtn.disabled = false;
+      out.textContent = "ready. press Run the scan.";
+    } catch (err) {
+      statusEl.textContent = "the engine did not load: " + err.message;
+      statusEl.className = "status failed";
+      out.textContent = String(err && err.stack || err);
+    }
+  }
+
+  runBtn.addEventListener("click", function () {
+    if (!pyodide) return;
+    var trace = traceSel.value;
+    pathEl.textContent = trace;
+    runBtn.disabled = true;
+    statusEl.textContent = "scanning...";
+    statusEl.className = "status";
+    out.textContent = "";
+    var started = performance.now();
+    setTimeout(function () {
+      try {
+        pyodide.globals.set("trace_path", trace);
+        var text = pyodide.runPython([
+          "import io, contextlib, kapala",
+          "buf = io.StringIO()",
+          "with contextlib.redirect_stdout(buf):",
+          "    code = kapala.main(['scan', trace_path])",
+          "buf.getvalue() + ('\\nexit %d' % code)"
+        ].join("\n"));
+        out.innerHTML = colour(text);
+        timing.textContent = Math.round(performance.now() - started) + " ms in this tab";
+        statusEl.textContent = "scan finished";
+        statusEl.className = "status ready";
+      } catch (err) {
+        out.textContent = String(err && err.stack || err);
+        statusEl.textContent = "the scan failed";
+        statusEl.className = "status failed";
+      }
+      runBtn.disabled = false;
+    }, 30);
+  });
+
+  var params = new URLSearchParams(location.search);
+  if (params.get("trace")) { traceSel.value = params.get("trace"); pathEl.textContent = traceSel.value; }
+  var autoRun = params.get("run") === "1";
+  var booted = boot();
+  if (autoRun) { booted.then(function () { if (!runBtn.disabled) runBtn.click(); }); }
+})();
+</script>
+</body>
+</html>
