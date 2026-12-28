@@ -15,8 +15,8 @@
   .status.ready { color: var(--accent); border-color: #1f4b3a; }
   .status.failed { color: var(--severe); border-color: #4b1f22; }
   .term { border: 1px solid var(--line); border-radius: 10px; background: #0d1014; overflow: hidden; }
-  .term .bar { display: flex; gap: 10px; align-items: center; padding: 9px 13px; background: var(--panel-2); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
-  .term .bar .spacer { margin-left: auto; }
+  .term .termbar { display: flex; gap: 10px; align-items: center; padding: 9px 13px; background: var(--panel-2); border-bottom: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+  .term .termbar .spacer { margin-left: auto; }
   .term pre { margin: 0; padding: 14px 16px; font-family: var(--mono); font-size: 12.5px; line-height: 1.55; color: #cfd6de; white-space: pre-wrap; max-height: 70vh; overflow: auto; }
   .sev-critical { color: #ff6b6b; font-weight: 600; }
   .sev-high { color: #ff9f45; font-weight: 600; }
@@ -36,8 +36,11 @@
   .paste-row button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; font-size: 14px; font-family: inherit; cursor: pointer; }
   .term.drop { border-color: var(--accent); }
   @media (max-width: 560px) {
-    .term .bar { flex-wrap: wrap; gap: 4px; }
-    .term .bar .spacer { margin-left: 0; width: 100%; }
+    /* A wrapping flex row clipped the command line at 390px: the bar's content was
+     * 36px inside an 18px box, so the text was cut in half. A column cannot do that. */
+    .term .termbar { flex-direction: column; align-items: flex-start; gap: 3px; }
+    .term .termbar .spacer { margin-left: 0; width: auto; }
+    .term .termbar span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
     .controls select { width: 100%; }
     .console-head h1 { font-size: 24px; }
   }
@@ -74,7 +77,7 @@
     </div>
   </details>
   <div class="term">
-    <div class="bar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span></span><span class="spacer" id="timing"></span></div>
+    <div class="termbar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span></span><span class="spacer" id="timing"></span></div>
     <pre id="out">waiting for the engine...</pre>
   </div>
 </div>
@@ -140,6 +143,13 @@
     var base = String(name || "trace.jsonl").split("/").pop();
     base = base.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 80);
     return base || "trace.jsonl";
+  }
+
+  /* A long file name has to fit a select at 390px, so the label is shortened
+   * and the full name stays in the terminal bar and in the hint. */
+  function shorten(name) {
+    var text = String(name);
+    return text.length > 34 ? text.slice(0, 31) + "..." : text;
   }
 
   /* Count the events the engine will actually load, so an empty paste or a
@@ -247,7 +257,7 @@
       traceSel.appendChild(opt);
     }
     opt.value = "";
-    opt.textContent = name + " - your trace, " + events + (events === 1 ? " event" : " events");
+    opt.textContent = shorten(name) + " - your trace, " + events + (events === 1 ? " event" : " events");
     traceSel.value = "";
     hint.textContent = events + (events === 1 ? " event" : " events") + " read from " + name;
     scanPath(path, name);
