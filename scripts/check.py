@@ -11,6 +11,7 @@ documentation, so everything lives here by name:
   5. the runtime loader             tests/console_boot.mjs (needs node and Chrome)
   6. the console at 390x844         tests/console_mobile.mjs (needs node and Chrome)
   7. use now lands on a scan        tests/console_run_arrival.mjs (needs node and Chrome)
+  8. CI and this runner agree       scripts/check_ci_parity.py
 
     python3 scripts/check.py [--quiet]
 
@@ -41,79 +42,61 @@ def run(label, command, cwd=ROOT):
     return True
 
 
+LABELS = {
+    "check_commit_identity.py": "commit identity",
+    "check_asset_stamps.py": "asset stamps",
+    "check_ci_parity.py": "CI parity",
+    "kapala.py": "rule pack selftest",
+    "console_harness.mjs": "console wiring",
+    "console_boot.mjs": "runtime loader",
+    "console_mobile.mjs": "console layout at 390x844",
+    "console_run_arrival.mjs": "use now lands on a scan",
+}
+
+
+def guards():
+    """Every check this runner runs, as (path, argv) pairs.
+
+    scripts/check_ci_parity.py reads this list instead of a copy of it: a check
+    added to the runner has to be in this list the day it is added, or the parity
+    guard cannot see it and CI and a local run stop agreeing.
+    """
+    python = sys.executable
+    found = [
+        (os.path.join(ROOT, "scripts", "check_commit_identity.py"),
+         [python, os.path.join(ROOT, "scripts", "check_commit_identity.py")]),
+        (os.path.join(ROOT, "scripts", "check_asset_stamps.py"),
+         [python, os.path.join(ROOT, "scripts", "check_asset_stamps.py")]),
+        (os.path.join(ROOT, "scripts", "check_ci_parity.py"),
+         [python, os.path.join(ROOT, "scripts", "check_ci_parity.py")]),
+        (os.path.join(ROOT, "kapala.py"),
+         [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
+        (os.path.join(ROOT, "tests"),
+         [python, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"]),
+    ]
+    node = shutil.which("node")
+    if node:
+        for name in ("console_harness.mjs", "console_boot.mjs", "console_mobile.mjs",
+                     "console_run_arrival.mjs"):
+            found.append((os.path.join(ROOT, "tests", name), [node, os.path.join(ROOT, "tests", name)]))
+    return found
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 
-    python = sys.executable
-    results = []
-
-    results.append(
-        (
-            "commit identity",
-            run("commit identity", [python, os.path.join(ROOT, "scripts", "check_commit_identity.py")]),
-        )
-    )
-    results.append(
-        (
-            "asset stamps",
-            run("asset stamps", [python, os.path.join(ROOT, "scripts", "check_asset_stamps.py")]),
-        )
-    )
-    results.append(
-        (
-            "rule pack selftest",
-            run("rule pack selftest", [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
-        )
-    )
-    results.append(
-        (
-            "engine, results and page",
-            run(
-                "engine, results and page",
-                [python, "-m", "unittest", "discover", "-s", "tests", "-p", "test_*.py", "-v"],
-            ),
-        )
-    )
-
     node = shutil.which("node")
-    if node:
-        results.append(
-            (
-                "console wiring",
-                run("console wiring", [node, os.path.join(ROOT, "tests", "console_harness.mjs")]),
-            )
-        )
-        results.append(
-            (
-                "runtime loader",
-                run("runtime loader", [node, os.path.join(ROOT, "tests", "console_boot.mjs")]),
-            )
-        )
-        results.append(
-            (
-                "console layout at 390x844",
-                run(
-                    "console layout at 390x844",
-                    [node, os.path.join(ROOT, "tests", "console_mobile.mjs")],
-                ),
-            )
-        )
-        results.append(
-            (
-                "use now lands on a scan",
-                run(
-                    "use now lands on a scan",
-                    [node, os.path.join(ROOT, "tests", "console_run_arrival.mjs")],
-                ),
-            )
-        )
-    else:
-        results.append(("console wiring", None))
-        results.append(("runtime loader", None))
-        results.append(("console layout at 390x844", None))
-        results.append(("use now lands on a scan", None))
+    results = []
+    for path, argv in guards():
+        label = LABELS.get(os.path.basename(path), os.path.basename(path))
+        if path.endswith(".mjs") and not node:
+            results.append((label, None))
+            continue
+        results.append((label, run(label, argv)))
+
+    if not node:
         print("\n== console checks\n   SKIPPED: node is not installed, so the console is unproven here")
 
     failed = [name for name, ok in results if ok is False]
