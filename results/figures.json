@@ -48,7 +48,8 @@
    "keys": [
     "summary.rules"
    ],
-   "note": "the rule bundle the browser engine loads"
+   "note": "the rule bundle the browser engine loads",
+   "hub_name": "Rules loaded"
   },
   {
    "name": "Findings on unmodified real traffic",

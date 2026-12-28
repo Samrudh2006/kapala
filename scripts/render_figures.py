@@ -21,8 +21,10 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "results", "figures.json")
 
-# (name, value, file, keys, note). The first key is the figure itself; extra keys
-# are the denominator or the rest of the sentence, joined for the reader.
+# (name, value, file, keys, note[, hub_name]). The first key is the figure itself;
+# extra keys are the denominator or the rest of the sentence, joined for the reader.
+# hub_name is the label a citing page uses when it differs from the name here, so a
+# reader can match the two without guessing.
 FIGURES = [
     ("Rules in the pack", "18", "results/measurement.json", ["rules.count"],
      "12 pattern, 4 protocol, 2 behavioral"),
@@ -33,7 +35,7 @@ FIGURES = [
     ("Events in the sample trace", "10", "results/sample-scan.json", ["summary.events"],
      "the example that ships in the repo"),
     ("Rules loaded by the console", "18", "results/sample-scan.json", ["summary.rules"],
-     "the rule bundle the browser engine loads"),
+     "the rule bundle the browser engine loads", "Rules loaded"),
     ("Findings on unmodified real traffic", "0", "results/measurement.json", ["real_traffic.findings"],
      "one day of this workspace's agent activity; a count, not a rate"),
     ("Real events scanned", "10,000", "results/measurement.json", ["real_traffic.events"],
@@ -80,8 +82,9 @@ def build() -> dict:
         "version": measurement.get("tool", {}).get("version"),
         "measurement_generated": measurement.get("generated"),
         "figures": [
-            {"name": name, "value": value, "file": rel, "keys": keys, "note": note}
-            for name, value, rel, keys, note in FIGURES
+            dict({"name": name, "value": value, "file": rel, "keys": keys, "note": note},
+                 **({"hub_name": rest[0]} if rest else {}))
+            for name, value, rel, keys, note, *rest in FIGURES
         ],
     }
 
