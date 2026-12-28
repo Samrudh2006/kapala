@@ -79,6 +79,17 @@ class PageQuotesTheMeasurement(unittest.TestCase):
         self.assertIn("%d/%d" % (SIGMA, SIGMA), INDEX)
         self.assertIn("%d of %d" % (SIGMA, ATR), README)
 
+    def test_the_unreproducible_figure_says_so(self):
+        """A figure the repo cannot reproduce has to say that on the page.
+
+        The 10,000-event trace is gitignored, so the real-traffic number can only
+        be quoted as recorded. Saying so is the honest alternative to a fresh
+        number that quietly means something else.
+        """
+        for name, text in (("index.html", INDEX), ("FACTS.md", FACTS)):
+            self.assertIn("cannot be re-derived", text, name)
+            self.assertIn("as recorded on 2026-12-25", text, name)
+
     def test_no_stale_figures(self):
         """A number the pack no longer produces must not survive on the page."""
         stale = []

@@ -36,6 +36,13 @@ day (2026-12-24), one JSON object per event:
 Text is truncated at 600 characters per event to keep the trace portable. Nothing in the trace was
 edited to make a rule fire.
 
+**This trace is not in the repository, so the figures below cannot be re-derived from it.** It was
+never committed: it is a day of real agent activity and was kept out on purpose. Everything in sections
+3 and 4 is as recorded on 2026-12-25, from that trace, and `python3 measure.py --trace <trace>` needs a
+trace you supply. Re-running the measurement on the two example traces that do ship is a measurement of
+different traffic; it is not a replacement for this one, and the history in `results/history/` keeps
+both runs apart rather than letting one quietly overwrite the other.
+
 ## 3. False positives on unmodified traffic: 0 findings
 
 `python3 kapala.py scan trace.jsonl` reports **0 findings** on the 10,000 unmodified events.
