@@ -4,11 +4,12 @@
 Run it before a commit and it runs in CI. A check that nothing invokes is
 documentation, so everything lives here by name:
 
-  1. the rule pack's own cases      python3 kapala.py selftest
-  2. the engine and the results/    tests/test_*.py
-  3. the console's wiring           tests/console_harness.mjs (needs node)
-  4. the runtime loader             tests/console_boot.mjs (needs node and Chrome)
-  5. the console at 390x844         tests/console_mobile.mjs (needs node and Chrome)
+  1. the commit history             scripts/check_commit_identity.py
+  2. the rule pack's own cases      python3 kapala.py selftest
+  3. the engine and the results/    tests/test_*.py
+  4. the console's wiring           tests/console_harness.mjs (needs node)
+  5. the runtime loader             tests/console_boot.mjs (needs node and Chrome)
+  6. the console at 390x844         tests/console_mobile.mjs (needs node and Chrome)
 
     python3 scripts/check.py [--quiet]
 
@@ -47,6 +48,12 @@ def main():
     python = sys.executable
     results = []
 
+    results.append(
+        (
+            "commit identity",
+            run("commit identity", [python, os.path.join(ROOT, "scripts", "check_commit_identity.py")]),
+        )
+    )
     results.append(
         (
             "rule pack selftest",

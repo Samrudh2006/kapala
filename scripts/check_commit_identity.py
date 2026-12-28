@@ -1,0 +1,139 @@
+"""Every commit in this history is his, by author and by committer.
+
+The rule is his: author and committer are Venkata Satya Samrudh Dwivedula
+<samrudhdwivedula12@gmail.com>, with no agent, bot or tool name in either field.
+It broke here once already - a fresh clone with no local identity inherited this
+image's system-level "Instinct Agent" and committed as it - and the only reason
+it was caught is that the committer line was read back by hand.
+
+This is that reading, for the whole history, in the place the other checks run:
+
+    python3 scripts/check_commit_identity.py                 # the whole history
+    python3 scripts/check_commit_identity.py --limit 20      # a shorter window
+    python3 scripts/check_commit_identity.py --staged-identity
+
+A window is the wrong default. It reads the recent commits and skips the old
+ones, and on a long session the commit that matters is the one it did not look
+at. CI checks out the full history (fetch-depth: 0) so this reads the same thing
+there as it does here.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import subprocess
+import sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+NAME = "Venkata Satya Samrudh Dwivedula"
+EMAIL = "samrudhdwivedula12@gmail.com"
+
+# Other names that are still him, each valid only with EMAIL: the GitHub handle the
+# web editor writes, and his first name alone, which an earlier commit used. The
+# email check is unconditional, so any of these with another address still fails.
+ALSO_HIS_NAMES = ("Samrudh2006", "Samrudh")
+
+# GitHub's web-flow identity, which is the committer on a pull-request merge made in
+# the browser. That is the forge recording a merge, not a person or a tool taking
+# credit, and rewriting merge history to remove it would be worse than allowing it.
+# Allowed as a committer only: an author line with it is still refused.
+MERGE_COMMITTER = ("GitHub", "noreply@github.com")
+
+# Names that mean something other than him wrote the commit. Word boundaries, so
+# "agent" in a subject line is fine and "Instinct Agent" is not.
+FORBIDDEN = re.compile(r"\b(instinct|agent|claude|copilot|openai|anthropic|bot|gpt|llm)\b", re.I)
+
+
+def problems(name, email, role, ref=""):
+    """Everything wrong with one identity, as sentences a person can act on."""
+    found = []
+    if email != EMAIL:
+        found.append("%s %s has email %s, not %s" % (ref, role, email, EMAIL))
+    if name != NAME and name not in ALSO_HIS_NAMES:
+        found.append("%s %s is %r, not %r" % (ref, role, name, NAME))
+    elif FORBIDDEN.search(name):
+        found.append("%s %s is %r, which names a tool rather than a person" % (ref, role, name))
+    return found
+
+
+def git(*args):
+    return subprocess.run(
+        ["git"] + list(args), cwd=ROOT, capture_output=True, text=True, check=True
+    ).stdout
+
+
+def history(limit=None):
+    """(sha, author name, author email, committer name, committer email) per commit."""
+    args = ["log", "--format=%H%x00%an%x00%ae%x00%cn%x00%ce"]
+    if limit:
+        args.append("--max-count=%d" % limit)
+    rows = []
+    for line in git(*args).splitlines():
+        if line.strip():
+            rows.append(line.split("\x00"))
+    return rows
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--limit", type=int, default=None, help="only the newest N commits")
+    parser.add_argument(
+        "--staged-identity",
+        action="store_true",
+        help="report the identity a commit made here would carry right now",
+    )
+    args = parser.parse_args()
+
+    if not os.path.isdir(os.path.join(ROOT, ".git")):
+        print("SKIP: not a git checkout, so there is no history to read")
+        return 0
+
+    if args.staged_identity:
+        name = git("config", "user.name").strip()
+        email = git("config", "user.email").strip()
+        found = problems(name, email, "identity configured here", "HEAD")
+        if found:
+            print("this clone would commit as the wrong identity:")
+            for line in found:
+                print("  " + line)
+            print("\ncommit with -c user.name and -c user.email, or set them repo-locally")
+            return 1
+        print("this clone would commit as %s <%s>" % (name, email))
+        return 0
+
+    rows = history(args.limit)
+    if not rows:
+        print("FAIL: no commits to read")
+        return 1
+
+    failures = []
+    merges = 0
+    for sha, author_name, author_email, committer_name, committer_email in rows:
+        ref = sha[:7]
+        failures.extend(problems(author_name, author_email, "author", ref))
+        if (committer_name, committer_email) == MERGE_COMMITTER:
+            merges += 1
+        else:
+            failures.extend(problems(committer_name, committer_email, "committer", ref))
+
+    if failures:
+        print("%d commits read, %d identity problems:" % (len(rows), len(failures)))
+        for line in failures[:40]:
+            print("  " + line)
+        if len(failures) > 40:
+            print("  ... and %d more" % (len(failures) - 40))
+        return 1
+
+    print(
+        "%d commits read, author and committer are his on every one"
+        % len(rows)
+        + (" (%d web-flow merge committers allowed)" % merges if merges else "")
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
