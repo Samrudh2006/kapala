@@ -46,6 +46,31 @@ class RulesIndex(unittest.TestCase):
             self.assertEqual(entry["tags"], rule["tags"], rule["id"])
 
 
+class RulesBundle(unittest.TestCase):
+    """results/rules-bundle.json is what the console loads; it cannot drift."""
+
+    def bundle(self):
+        return read("rules-bundle.json")
+
+    def test_one_entry_per_rule(self):
+        bundle = self.bundle()
+        self.assertEqual(bundle["count"], len(RULES))
+        self.assertEqual([r["id"] for r in bundle["rules"]], [r["id"] for r in RULES])
+
+    def test_every_rule_is_the_rule_file(self):
+        for entry, rule in zip(self.bundle()["rules"], RULES):
+            on_disk = {k: v for k, v in rule.items() if k != "_file"}
+            self.assertEqual(entry, on_disk, rule["id"])
+
+    def test_it_is_smaller_than_the_files_it_replaces(self):
+        """The point of the bundle is one request; it should not cost bytes."""
+        bundle_bytes = os.path.getsize(os.path.join(RESULTS, "rules-bundle.json"))
+        files_bytes = sum(
+            os.path.getsize(os.path.join(ROOT, "rules", rule["_file"])) for rule in RULES
+        )
+        self.assertLess(bundle_bytes, files_bytes)
+
+
 class SampleScan(unittest.TestCase):
     """results/sample-scan.json is the scan the page shows for the sample trace."""
 
