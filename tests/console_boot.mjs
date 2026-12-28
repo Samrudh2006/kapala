@@ -23,6 +23,15 @@ if (!CHROME) {
   process.exit(0);
 }
 
+// This file drives Chrome over the DevTools protocol, which needs a global
+// WebSocket: node 22 has one, node 20 does not. Say so rather than throwing
+// "WebSocket is not defined" from inside a check that then looks like a product
+// failure. CI runs node 22.
+if (typeof WebSocket === "undefined") {
+  console.log("SKIP: this node has no global WebSocket (needs 22+), so the runtime loader is unproven here");
+  process.exit(0);
+}
+
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const freePort = () => new Promise((resolve) => {
   const server = net.createServer();
