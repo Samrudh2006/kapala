@@ -103,6 +103,7 @@ same event.
 ## Reproduce
 
 ```bash
+python3 scripts/check.py           # every check: selftest, tests/, results/, page numbers, console
 python3 -m pip install pyyaml      # only for export validation
 python3 kapala.py selftest
 python3 kapala.py scan examples/sample-trace.jsonl

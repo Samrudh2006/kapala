@@ -2,7 +2,7 @@
 
 Execution-layer detection for AI agents.
 
-Live: **https://samrudh2006.github.io/kapala/** · CLI: `python3 kapala.py scan trace.jsonl`
+Live: **https://samrudh2006.github.io/kapala/** · Console: [samrudh2006.github.io/kapala/console.html](https://samrudh2006.github.io/kapala/console.html), which scans a trace you open or paste in the tab · CLI: `python3 kapala.py scan trace.jsonl`
 
 Prompt filters read the request. kapala reads the trace: the message, the tool call, the tool result,
 the memory write. It reports the moments where they connect badly, which is where agent security
@@ -96,9 +96,20 @@ and the decode step, and the 41 went to zero. That measurement is why the rule l
 ## Tests
 
 ```bash
-python3 kapala.py selftest        # 37 cases
-python3 measure.py --trace trace.jsonl
+python3 scripts/check.py                # everything below in one command; this is what CI runs
+python3 kapala.py selftest              # 37 cases, one per rule
+python3 -m unittest discover -s tests   # engine, results/, the page's numbers, the console
+node tests/console_harness.mjs          # drives console.html against the real engine
+python3 measure.py --trace trace.jsonl  # the numbers in FACTS.md
 ```
+
+`tests/` pins the pack (18 rules, the 12/4/2 tier split, 37 cases, all passing), the
+engine on both committed traces and on a trace the test writes itself, the three files
+in `results/` against fresh output, and every figure quoted on the page against
+`results/measurement.json`, so a stale number fails a build instead of sitting on the
+site. `tests/console_harness.mjs` runs the console's own script against a stubbed DOM
+and the real `kapala.main()`, so a file picked through the input and a pasted trace
+each have to produce their own result. CI runs all of it on Python 3.8, 3.10 and 3.12.
 
 ## Licence
 

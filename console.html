@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>kapala console - scan a trace in the browser</title>
-<meta name="description" content="Run kapala's detection engine on a real agent trace in this tab. Pyodide loads the same kapala.py that ships in the repo; nothing is uploaded.">
+<meta name="description" content="Run kapala's detection engine on your own agent trace in this tab: open a .jsonl file, paste a trace, or run the bundled examples. Pyodide loads the same kapala.py that ships in the repo; nothing is uploaded.">
 <link rel="stylesheet" href="style.css">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
@@ -29,6 +29,12 @@
   .controls button.primary { background: var(--accent); color: #06231a; border-color: var(--accent); font-weight: 600; }
   .controls button:disabled { opacity: .55; cursor: default; }
   .hint { color: var(--muted); font-size: 13px; }
+  .paste { border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); padding: 10px 14px; margin: 0 0 14px; }
+  .paste summary { cursor: pointer; font-size: 14px; }
+  .paste textarea { width: 100%; margin-top: 10px; background: #0d1014; color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; font-family: var(--mono); font-size: 12.5px; line-height: 1.5; resize: vertical; box-sizing: border-box; }
+  .paste-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
+  .paste-row button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; font-size: 14px; font-family: inherit; cursor: pointer; }
+  .term.drop { border-color: var(--accent); }
   @media (max-width: 560px) {
     .term .bar { flex-wrap: wrap; gap: 4px; }
     .term .bar .spacer { margin-left: 0; width: 100%; }
@@ -45,17 +51,28 @@
     <a class="btn small" href="./index.html" style="margin-left:auto">back to the page</a>
   </div>
   <p class="lede" style="font-size:16px;margin:0 0 14px">
-    The same <code>kapala.py</code> that ships in the repo, running in this tab on Pyodide. Pick a trace, run the scan,
-    read the findings. Nothing is uploaded: the file is read in the browser and never leaves it.
+    The same <code>kapala.py</code> that ships in the repo, running in this tab on Pyodide. Run one of the two bundled
+    traces, open your own <code>.jsonl</code> file, or paste a trace. What you get is the engine's output for that trace,
+    and nothing is uploaded: the file is read in the browser and never leaves it.
   </p>
   <div class="controls">
     <select id="trace">
       <option value="examples/sample-trace.jsonl">examples/sample-trace.jsonl - 10 events, 7 findings</option>
       <option value="examples/quiet-trace.jsonl">examples/quiet-trace.jsonl - benign agent work, 0 findings</option>
     </select>
+    <button id="pick">Open your own .jsonl</button>
+    <input type="file" id="file" accept=".jsonl,.json,.ndjson,application/json,text/plain" hidden>
     <button class="primary" id="run" disabled>Run the scan</button>
     <span class="hint" id="hint">first load downloads the Python runtime (~10 MB), then it is cached</span>
   </div>
+  <details class="paste">
+    <summary>or paste a trace and scan that instead</summary>
+    <textarea id="paste" rows="7" spellcheck="false" placeholder='{"ts":"2026-12-25T09:00:06Z","agent":"demo","type":"tool_call","tool":"read_file","args":{"path":"/srv/app/.env"}}'></textarea>
+    <div class="paste-row">
+      <button id="usepaste">Scan the pasted trace</button>
+      <span class="hint">JSONL, one JSON object per line. Ctrl+Enter scans. It is read in this tab and never uploaded.</span>
+    </div>
+  </details>
   <div class="term">
     <div class="bar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span></span><span class="spacer" id="timing"></span></div>
     <pre id="out">waiting for the engine...</pre>
@@ -71,7 +88,13 @@
   var traceSel = document.getElementById("trace");
   var pathEl = document.getElementById("path");
   var timing = document.getElementById("timing");
+  var fileInput = document.getElementById("file");
+  var pickBtn = document.getElementById("pick");
+  var pasteEl = document.getElementById("paste");
+  var pasteBtn = document.getElementById("usepaste");
+  var hint = document.getElementById("hint");
   var pyodide = null;
+  var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
 
   function colour(text) {
     return text.split("\n").map(function (line) {
@@ -113,10 +136,48 @@
     }
   }
 
-  runBtn.addEventListener("click", function () {
+  function safeName(name) {
+    var base = String(name || "trace.jsonl").split("/").pop();
+    base = base.replace(/[^A-Za-z0-9._-]/g, "_").slice(0, 80);
+    return base || "trace.jsonl";
+  }
+
+  /* Count the events the engine will actually load, so an empty paste or a
+   * file that is not JSONL says so instead of showing a result over nothing. */
+  function countEvents(text) {
+    var body = text.trim();
+    if (!body) return 0;
+    if (body.charAt(0) === "[") {
+      try {
+        var arr = JSON.parse(body);
+        return Array.isArray(arr) ? arr.length : 0;
+      } catch (e) {
+        return 0;
+      }
+    }
+    var n = 0;
+    body.split("\n").forEach(function (line) {
+      line = line.trim();
+      if (!line) return;
+      try {
+        var value = JSON.parse(line);
+        if (value && typeof value === "object" && !Array.isArray(value)) n += 1;
+      } catch (e) { /* a bad line is skipped, exactly as the engine skips it */ }
+    });
+    return n;
+  }
+
+  function fail(message, detail) {
+    statusEl.textContent = message;
+    statusEl.className = "status failed";
+    if (detail) out.textContent = detail;
+    timing.textContent = "";
+  }
+
+  function scanPath(path, label) {
     if (!pyodide) return;
-    var trace = traceSel.value;
-    pathEl.textContent = trace;
+    current = { path: path, label: label };
+    pathEl.textContent = label;
     runBtn.disabled = true;
     statusEl.textContent = "scanning...";
     statusEl.className = "status";
@@ -124,7 +185,7 @@
     var started = performance.now();
     setTimeout(function () {
       try {
-        pyodide.globals.set("trace_path", trace);
+        pyodide.globals.set("trace_path", path);
         var text = pyodide.runPython([
           "import io, contextlib, kapala",
           "buf = io.StringIO()",
@@ -134,19 +195,102 @@
         ].join("\n"));
         out.innerHTML = colour(text);
         timing.textContent = Math.round(performance.now() - started) + " ms in this tab";
-        statusEl.textContent = "scan finished";
+        var summary = text.match(/(\d+) findings \(/);
+        statusEl.textContent = summary
+          ? summary[1] + (summary[1] === "1" ? " finding" : " findings")
+          : "scan finished";
         statusEl.className = "status ready";
       } catch (err) {
-        out.textContent = String(err && err.stack || err);
-        statusEl.textContent = "the scan failed";
-        statusEl.className = "status failed";
+        fail("the scan failed", String(err && err.stack || err));
       }
       runBtn.disabled = false;
     }, 30);
+  }
+
+  /* A trace the visitor brought: checked, written into the engine's filesystem,
+   * then scanned by the same kapala.main() the CLI runs. */
+  function useTrace(name, text) {
+    if (!pyodide) {
+      hint.textContent = "the engine is still loading";
+      return;
+    }
+    if (!text || !text.trim()) {
+      fail("nothing to scan", "That trace is empty. Paste a trace, or open a .jsonl file.");
+      return;
+    }
+    if (text.length > 4 * 1024 * 1024) {
+      fail(
+        "trace too large for the tab",
+        "This trace is " + (text.length / 1048576).toFixed(1) + " MB and the console reads up to 4 MB.\n" +
+          "Run it on your machine instead:\n\n    python3 kapala.py scan your-trace.jsonl"
+      );
+      return;
+    }
+    var events = countEvents(text);
+    if (!events) {
+      fail(
+        "no JSON events in " + name,
+        "A trace is JSONL: one JSON object per line, for example\n\n" +
+          '{"ts":"2026-12-25T09:00:06Z","agent":"demo","type":"tool_call","tool":"read_file","args":{"path":"/srv/app/.env"}}\n\n' +
+          "Nothing was scanned, so there is no result to show."
+      );
+      return;
+    }
+    var dir = "/kapala/user";
+    try { pyodide.FS.mkdirTree(dir); } catch (e) { /* already created */ }
+    var path = dir + "/" + safeName(name);
+    pyodide.FS.writeFile(path, text);
+    var opt = document.getElementById("usertrace");
+    if (!opt) {
+      opt = document.createElement("option");
+      opt.id = "usertrace";
+      traceSel.appendChild(opt);
+    }
+    opt.value = "";
+    opt.textContent = name + " - your trace, " + events + (events === 1 ? " event" : " events");
+    traceSel.value = "";
+    hint.textContent = events + (events === 1 ? " event" : " events") + " read from " + name;
+    scanPath(path, name);
+  }
+
+  function readFile(file) {
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () { useTrace(file.name, String(reader.result || "")); };
+    reader.onerror = function () { fail("could not read that file", "The browser refused to read " + file.name + "."); };
+    reader.readAsText(file);
+  }
+
+  runBtn.addEventListener("click", function () { scanPath(current.path, current.label); });
+  traceSel.addEventListener("change", function () {
+    if (!traceSel.value) { pathEl.textContent = current.label; return; }
+    current = { path: traceSel.value, label: traceSel.value };
+    pathEl.textContent = current.label;
+  });
+  pickBtn.addEventListener("click", function () { fileInput.click(); });
+  fileInput.addEventListener("change", function () {
+    readFile(fileInput.files && fileInput.files[0]);
+    fileInput.value = "";
+  });
+  pasteBtn.addEventListener("click", function () { useTrace("pasted-trace.jsonl", pasteEl.value); });
+  pasteEl.addEventListener("keydown", function (e) {
+    if ((e.ctrlKey || e.metaKey) && e.key === "Enter") { useTrace("pasted-trace.jsonl", pasteEl.value); }
+  });
+  var term = document.querySelector(".term");
+  term.addEventListener("dragover", function (e) { e.preventDefault(); term.classList.add("drop"); });
+  term.addEventListener("dragleave", function () { term.classList.remove("drop"); });
+  term.addEventListener("drop", function (e) {
+    e.preventDefault();
+    term.classList.remove("drop");
+    readFile(e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]);
   });
 
   var params = new URLSearchParams(location.search);
-  if (params.get("trace")) { traceSel.value = params.get("trace"); pathEl.textContent = traceSel.value; }
+  if (params.get("trace")) {
+    traceSel.value = params.get("trace");
+    current = { path: traceSel.value, label: traceSel.value };
+    pathEl.textContent = current.label;
+  }
   var autoRun = params.get("run") === "1";
   var booted = boot();
   if (autoRun) { booted.then(function () { if (!runBtn.disabled) runBtn.click(); }); }
