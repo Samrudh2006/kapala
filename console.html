@@ -71,6 +71,13 @@
     </select>
     <button id="pick">Open your own .jsonl</button>
     <input type="file" id="file" accept=".jsonl,.json,.ndjson,application/json,text/plain" hidden>
+    <select id="severity" title="show findings at or above this severity">
+      <option value="informational">any severity</option>
+      <option value="low">low and above</option>
+      <option value="medium">medium and above</option>
+      <option value="high">high and above</option>
+      <option value="critical">critical only</option>
+    </select>
     <button class="primary" id="run" disabled>Run the scan</button>
     <span class="hint" id="hint">first load downloads the Python runtime (~10 MB), then it is cached</span>
   </div>
@@ -83,7 +90,7 @@
     </div>
   </details>
   <div class="term">
-    <div class="termbar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span></span><span class="spacer" id="timing"></span></div>
+    <div class="termbar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span><span id="floor"></span></span><span class="spacer" id="timing"></span></div>
     <pre id="out">waiting for the engine...</pre>
   </div>
 </div>
@@ -132,6 +139,7 @@
   var pasteEl = document.getElementById("paste");
   var pasteBtn = document.getElementById("usepaste");
   var hint = document.getElementById("hint");
+  var severityEl = document.getElementById("severity");
   var pyodide = null;
   var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
   var userTrace = null;
@@ -228,10 +236,17 @@
     timing.textContent = "";
   }
 
+  /* The select's own value, or the CLI's default when a browser hands us an
+   * empty one (a restored form, or a page driven without the option list). */
+  function severityFloor() {
+    return severityEl.value || "informational";
+  }
+
   function scanPath(path, label) {
     if (!pyodide) return;
     current = { path: path, label: label };
     pathEl.textContent = label;
+    document.getElementById("floor").textContent = severityFloor() === "informational" ? "" : " --min-severity " + severityFloor();
     runBtn.disabled = true;
     statusEl.textContent = "scanning...";
     statusEl.className = "status";
@@ -240,11 +255,12 @@
     setTimeout(function () {
       try {
         pyodide.globals.set("trace_path", path);
+        pyodide.globals.set("min_sev", severityFloor());
         var text = pyodide.runPython([
           "import io, contextlib, kapala",
           "buf = io.StringIO()",
           "with contextlib.redirect_stdout(buf):",
-          "    code = kapala.main(['scan', trace_path])",
+          "    code = kapala.main(['scan', trace_path, '--min-severity', min_sev])",
           "buf.getvalue() + ('\\nexit %d' % code)"
         ].join("\n"));
         out.innerHTML = colour(text);
@@ -327,6 +343,9 @@
     }
     current = { path: traceSel.value, label: traceSel.value };
     pathEl.textContent = current.label;
+  });
+  severityEl.addEventListener("change", function () {
+    if (pyodide && !runBtn.disabled) { scanPath(current.path, current.label); }
   });
   pickBtn.addEventListener("click", function () { fileInput.click(); });
   fileInput.addEventListener("change", function () {

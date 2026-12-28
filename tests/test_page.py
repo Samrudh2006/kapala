@@ -140,8 +140,14 @@ class ConsoleTakesYourInput(unittest.TestCase):
 
     def test_writes_the_visitors_trace_and_scans_that_path(self):
         self.assertIn("pyodide.FS.writeFile(path, text)", CONSOLE)
-        self.assertIn("kapala.main(['scan', trace_path])", CONSOLE)
+        self.assertIn("kapala.main(['scan', trace_path, '--min-severity', min_sev])", CONSOLE)
         self.assertIn('pyodide.globals.set("trace_path", path)', CONSOLE)
+
+    def test_the_severity_floor_reaches_the_engine(self):
+        self.assertIn('id="severity"', CONSOLE)
+        self.assertIn('pyodide.globals.set("min_sev", severityFloor())', CONSOLE)
+        for level in ("informational", "low", "medium", "high", "critical"):
+            self.assertIn('value="%s"' % level, CONSOLE)
 
     def test_refuses_an_empty_or_non_trace_input(self):
         self.assertIn("nothing to scan", CONSOLE)

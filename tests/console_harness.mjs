@@ -65,9 +65,10 @@ function fire(el, type, event) {
     fn(event || { preventDefault() {}, target: el })
   );
 }
-for (const id of ["status", "out", "run", "trace", "path", "timing", "file", "pick", "paste", "usepaste", "hint"]) {
+for (const id of ["status", "out", "run", "trace", "path", "timing", "file", "pick", "paste", "usepaste", "hint", "severity", "floor"]) {
   elements.set(id, makeEl(id));
 }
+elements.get("severity").value = "informational";
 const termEl = makeEl(null);
 termEl.className = "term";
 
@@ -221,7 +222,27 @@ ok(/KPL-2026-001/.test(outEl.innerHTML), "a file picked through the input is sca
 ok(/visitor-trace\.jsonl/.test(elements.get("path").textContent), "the terminal names the file it scanned: " + elements.get("path").textContent);
 ok(/1 finding/.test(statusEl.textContent) || /2 findings/.test(statusEl.textContent), "status reports the file's count: " + statusEl.textContent);
 
-// 6. going back to "your trace" in the select scans the visitor's trace again
+// 6. the severity floor changes the result without changing the trace
+const severityEl = elements.get("severity");
+pasteEl.value = sample;
+fire(elements.get("usepaste"), "click");
+await settle(900);
+ok(/7 findings/.test(statusEl.textContent), "the sample trace is back on screen: " + statusEl.textContent);
+severityEl.value = "high";
+fire(severityEl, "change");
+await settle(900);
+ok(/5 findings/.test(statusEl.textContent), "high and above on the sample trace: " + statusEl.textContent);
+ok(/--min-severity high/.test(elements.get("floor").textContent), "the terminal shows the floor that was applied");
+severityEl.value = "critical";
+fire(severityEl, "change");
+await settle(900);
+ok(/4 findings/.test(statusEl.textContent), "critical only on the sample trace: " + statusEl.textContent);
+severityEl.value = "informational";
+fire(severityEl, "change");
+await settle(900);
+ok(/7 findings/.test(statusEl.textContent), "back to any severity: " + statusEl.textContent);
+
+// 7. going back to "your trace" in the select scans the visitor's trace again
 const sampleFindings = /KPL-2026-001/.test(firstResult);
 pasteEl.value = sample;
 fire(elements.get("usepaste"), "click");
