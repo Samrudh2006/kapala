@@ -2,9 +2,9 @@
 
 The rule is his: author and committer are Venkata Satya Samrudh Dwivedula
 <samrudhdwivedula12@gmail.com>, with no agent, bot or tool name in either field.
-It broke here once already - a fresh clone with no local identity inherited this
-image's system-level "Instinct Agent" and committed as it - and the only reason
-it was caught is that the committer line was read back by hand.
+It broke here once already - a fresh clone with no local identity inherited the
+tool identity configured at the system level and committed as that - and the only
+reason it was caught is that the committer line was read back by hand.
 
 This is that reading, for the whole history, in the place the other checks run:
 
@@ -43,7 +43,8 @@ ALSO_HIS_NAMES = ("Samrudh2006", "Samrudh")
 MERGE_COMMITTER = ("GitHub", "noreply@github.com")
 
 # Names that mean something other than him wrote the commit. Word boundaries, so
-# "agent" in a subject line is fine and "Instinct Agent" is not.
+# the word agent in a subject line about agent traces is fine; a tool's own name
+# as the author is not.
 FORBIDDEN = re.compile(r"\b(instinct|agent|claude|copilot|openai|anthropic|bot|gpt|llm)\b", re.I)
 
 
