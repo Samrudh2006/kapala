@@ -114,6 +114,14 @@ site. `tests/console_harness.mjs` runs the console's own script against a stubbe
 and the real `kapala.main()`, so a file picked through the input and a pasted trace
 each have to produce their own result. CI runs all of it on Python 3.8, 3.10 and 3.12.
 
+`scripts/check_ci_parity.py` compares the checks CI runs against the checks the runner
+runs, so a check added to one and not the other fails a build instead of being invisible.
+It is copied from soc-suite and adapted, and it is deliberately not a verbatim copy:
+this repository's runner is `scripts/check.py`, not `check_all.py`, so the import reads
+`check as check_all`, the declaration file is `scripts/check.json`, and `check.py`
+exposes `guards()` - the list it executes - so the guard compares against the runner's
+own list rather than a copy of it that could drift.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Built by [Samrudh Dwivedula](https://github.com/Samrudh2006).
