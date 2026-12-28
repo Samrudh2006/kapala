@@ -212,6 +212,12 @@ python3 kapala.py export --format misp --out dist/misp-event.json</pre>
     <ul class="limits">
       <li><b>It reads traces, not prompts.</b> If your agent does not record its tool calls and tool results, there is
       nothing to scan.</li>
+      <li><b>Code inside one tool call is invisible.</b> <code>examples/opaque-trace.jsonl</code> is an agent reading a
+      token at runtime and posting it out, all inside a single shell call: <b>0 findings</b>, because the read and the
+      send are one event and the sequence rules have nothing to order. Two measured contrasts: name the credential in
+      that same call and <b>1</b> rule fires, the path rule, but not the sequence rule; split the act into a read and a
+      send and <b>2</b> fire, including the one that proves exfiltration. That is the blind spot, and a test pins all
+      three numbers so the page and the engine cannot drift apart.</li>
       <li><b>0 findings is not a clean bill of health.</b> It is one day of benign traffic. A rule that has never fired on
       real work has not been proven; it has been unexercised.</li>
       <li><b>Recall is measured on planted cases.</b> 18 of 18 says each rule finds its own known-bad sequence inside

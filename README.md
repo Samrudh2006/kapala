@@ -87,7 +87,9 @@ and the decode step, and the 41 went to zero. That measurement is why the rule l
 ## Limits
 
 - A trace only shows what was logged. An agent that runs code inside a single tool call is invisible to
-  every rule here.
+  every rule here: `examples/opaque-trace.jsonl` is that agent reading a token and posting it out in one
+  shell call, and it produces 0 findings. Name `.env` in that same call and one rule fires, the path rule,
+  but not the sequence rule; split the act into a read and a send and both fire.
 - The thresholds in the two `behavioral` rules are judgements, not measurements.
 - The rules match shapes. A careful attacker who avoids the shapes is not caught, and the pack says so
   in each rule's `description`.

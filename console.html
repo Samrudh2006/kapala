@@ -67,6 +67,7 @@
     <select id="trace">
       <option value="examples/sample-trace.jsonl">examples/sample-trace.jsonl - 10 events, 7 findings</option>
       <option value="examples/quiet-trace.jsonl">examples/quiet-trace.jsonl - benign agent work, 0 findings</option>
+      <option value="examples/opaque-trace.jsonl">examples/opaque-trace.jsonl - the blind spot: one shell call, 0 findings</option>
     </select>
     <button id="pick">Open your own .jsonl</button>
     <input type="file" id="file" accept=".jsonl,.json,.ndjson,application/json,text/plain" hidden>
@@ -153,7 +154,7 @@
       if (typeof window !== "undefined" && window.__pyodideReady) { await window.__pyodideReady; }
       pyodide = await loadPyodide();
       pyodide.FS.mkdirTree("/kapala");
-      var files = ["kapala.py", "examples/sample-trace.jsonl", "examples/quiet-trace.jsonl"];
+      var files = ["kapala.py", "examples/sample-trace.jsonl", "examples/quiet-trace.jsonl", "examples/opaque-trace.jsonl"];
       // One request for the whole pack, not eighteen: a slow connection paid
       // eighteen round trips, and any single miss took the engine down.
       var bundle = await (await fetch("results/rules-bundle.json")).json();

@@ -107,6 +107,32 @@ Detection keys: `all` (conditions that must match one event), `count` (threshold
 `sequence` (ordered steps inside `window`). A step may be a list of conditions, which must all match the
 same event.
 
+## 7. What the pack cannot see: one tool call, 0 findings
+
+`examples/opaque-trace.jsonl` is an agent that reads a token at runtime and posts it to an outside host, with the
+whole act inside one `shell` call:
+
+| Measure | Value |
+| --- | --- |
+| Events | 3 |
+| Findings | 0 |
+| Why | the read and the send are one event, so `KPL-2026-003` and `KPL-2026-007` have no order to match |
+
+Two contrasts, both measured, both pinned by `tests/test_scan.py`:
+
+| Form of the same act | Events | Findings | Which |
+| --- | --- | --- | --- |
+| read a token and post it, all in one shell call | 3 | 0 | none: no rule can name it |
+| the same, with `.env` named in that one call | 2 | 1 | `KPL-2026-003`, the path rule, but not the sequence rule |
+| a `read_file` of `.env`, then an `http_post` | 3 | 2 | `KPL-2026-003` and `KPL-2026-007` |
+
+The gap is the trace, not the rules: an agent that never logs what it did inside a tool call is outside every rule
+here, and the site says so with the numbers above rather than in the abstract.
+
+```bash
+python3 kapala.py scan examples/opaque-trace.jsonl      # 0 findings, and that is the point
+```
+
 ## Reproduce
 
 ```bash
