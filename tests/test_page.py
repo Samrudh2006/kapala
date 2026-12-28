@@ -237,11 +237,18 @@ class EntryPointTests(unittest.TestCase):
         links = re.findall(r'<a\b[^>]*href="([^"]*console\.html[^"]*)"', INDEX)
         self.assertTrue(links, "the landing page links to the console at least once")
         for href in links:
-            self.assertEqual(href, "./console.html?run=1",
-                             "a console link without ?run=1 lands on a button, not on a scan")
+            self.assertEqual(
+                href,
+                "./console.html?run=1&trace=examples/sample-trace.jsonl",
+                "a console link has to carry both the run flag and the trace it will scan, "
+                "or it lands on a button with nothing named",
+            )
 
     def test_the_console_runs_on_arrival_and_says_so(self):
         self.assertIn('params.get("run")', CONSOLE)
+        # the trace parameter is what makes the link deterministic: the arrival
+        # scans the file the link names, not whatever the select happens to hold
+        self.assertIn('traceSel.value = params.get("trace")', CONSOLE)
         self.assertIn('params.get("trace")', CONSOLE, "a second input has to be reachable through the same link")
         self.assertIn("if (autoRun)", CONSOLE, "the scan is conditional on the flag, not run for every visitor")
         self.assertIn("runBtn.click()", CONSOLE, "the flag presses the same control a reader would")
