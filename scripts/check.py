@@ -10,6 +10,7 @@ documentation, so everything lives here by name:
   4. the console's wiring           tests/console_harness.mjs (needs node)
   5. the runtime loader             tests/console_boot.mjs (needs node and Chrome)
   6. the console at 390x844         tests/console_mobile.mjs (needs node and Chrome)
+  7. use now lands on a scan        tests/console_run_arrival.mjs (needs node and Chrome)
 
     python3 scripts/check.py [--quiet]
 
@@ -56,6 +57,12 @@ def main():
     )
     results.append(
         (
+            "asset stamps",
+            run("asset stamps", [python, os.path.join(ROOT, "scripts", "check_asset_stamps.py")]),
+        )
+    )
+    results.append(
+        (
             "rule pack selftest",
             run("rule pack selftest", [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         )
@@ -93,10 +100,20 @@ def main():
                 ),
             )
         )
+        results.append(
+            (
+                "use now lands on a scan",
+                run(
+                    "use now lands on a scan",
+                    [node, os.path.join(ROOT, "tests", "console_run_arrival.mjs")],
+                ),
+            )
+        )
     else:
         results.append(("console wiring", None))
         results.append(("runtime loader", None))
         results.append(("console layout at 390x844", None))
+        results.append(("use now lands on a scan", None))
         print("\n== console checks\n   SKIPPED: node is not installed, so the console is unproven here")
 
     failed = [name for name, ok in results if ok is False]

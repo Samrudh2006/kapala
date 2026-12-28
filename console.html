@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>kapala console - scan a trace in the browser</title>
 <meta name="description" content="Run kapala's detection engine on your own agent trace in this tab: open a .jsonl file, paste a trace, or run the bundled examples. Pyodide loads the same kapala.py that ships in the repo; nothing is uploaded.">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=808e76bc12">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 <style>
   .console-wrap { padding: 24px 0 60px; }
@@ -149,6 +149,19 @@
   var severityEl = document.getElementById("severity");
   var copyBtn = document.getElementById("copyjson");
   var evidenceEl = document.getElementById("evidence");
+  /* Every asset this page fetches carries the first ten hex of the file's own
+   * sha256, written by scripts/stamp_assets.py. Pages serves a static file with a
+   * ten-minute cache, so an unchanging URL means a returning reader can run
+   * yesterday's engine or rule bundle beside today's console. */
+  var STAMPS = {
+    "kapala.py": "dc02456467",
+    "examples/sample-trace.jsonl": "0c37044700",
+    "examples/quiet-trace.jsonl": "83301b0042",
+    "examples/opaque-trace.jsonl": "12edf85b7b",
+    "results/rules-bundle.json": "b9ba9c65d6",
+  };
+  function stamped(path) { return path + "?v=" + (STAMPS[path] || "0"); }
+
   var pyodide = null;
   var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
   var userTrace = null;
@@ -175,10 +188,10 @@
       var files = ["kapala.py", "examples/sample-trace.jsonl", "examples/quiet-trace.jsonl", "examples/opaque-trace.jsonl"];
       // One request for the whole pack, not eighteen: a slow connection paid
       // eighteen round trips, and any single miss took the engine down.
-      var bundle = await (await fetch("results/rules-bundle.json")).json();
+      var bundle = await (await fetch(stamped("results/rules-bundle.json"))).json();
       if (!bundle || !bundle.rules || !bundle.rules.length) throw new Error("the rule bundle is empty");
       for (var i = 0; i < files.length; i++) {
-        var res = await fetch(files[i]);
+        var res = await fetch(stamped(files[i]));
         if (!res.ok) throw new Error("cannot fetch " + files[i]);
         var text = await res.text();
         var parts = files[i].split("/");
@@ -471,9 +484,16 @@
 
   var params = new URLSearchParams(location.search);
   if (params.get("trace")) {
-    traceSel.value = params.get("trace");
-    current = { path: traceSel.value, label: traceSel.value };
-    pathEl.textContent = current.label;
+    /* A link may choose which bundled example to scan; it may not choose a path.
+     * The value is matched against the select's own options, so ?trace= can only
+     * ever select a file this page already offers, and the rules the engine runs
+     * stay the ones in the fetched bundle. */
+    var offered = Array.prototype.map.call(traceSel.options, function (option) { return option.value; });
+    if (offered.indexOf(params.get("trace")) >= 0) {
+      traceSel.value = params.get("trace");
+      current = { path: traceSel.value, label: traceSel.value };
+      pathEl.textContent = current.label;
+    }
   }
   var autoRun = params.get("run") === "1";
   var booted = boot();

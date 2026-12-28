@@ -244,6 +244,15 @@ class EntryPointTests(unittest.TestCase):
                 "or it lands on a button with nothing named",
             )
 
+    def test_the_trace_parameter_can_only_pick_a_bundled_example(self):
+        """A link may choose an input; it may not choose a path or a rule set."""
+        self.assertIn('offered.indexOf(params.get("trace")) >= 0', CONSOLE,
+                      "?trace= has to be matched against the select's own options")
+        # the rules the engine runs come from the fetched bundle, never from a URL
+        self.assertIn('stamped("results/rules-bundle.json")', CONSOLE)
+        self.assertNotIn('params.get("rules")', CONSOLE)
+        self.assertNotIn('params.get("bundle")', CONSOLE)
+
     def test_the_console_runs_on_arrival_and_says_so(self):
         self.assertIn('params.get("run")', CONSOLE)
         # the trace parameter is what makes the link deterministic: the arrival
