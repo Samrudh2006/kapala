@@ -79,6 +79,22 @@ class PageQuotesTheMeasurement(unittest.TestCase):
         self.assertIn("%d/%d" % (SIGMA, SIGMA), INDEX)
         self.assertIn("%d of %d" % (SIGMA, ATR), README)
 
+    def test_the_page_counts_the_examples_the_console_offers(self):
+        """The page names how many bundled traces there are; the console decides.
+
+        It said two while the console offered three, which is the same class of
+        drift as a stale figure: a sentence about the tool that the tool has
+        outgrown.
+        """
+        import re as _re
+
+        words = {1: "one", 2: "two", 3: "three", 4: "four", 5: "five", 6: "six"}
+        offered = _re.findall(r'<option value="(examples/[^"]+)"', CONSOLE)
+        self.assertIn(len(offered), words, "add the word for %d examples" % len(offered))
+        self.assertIn("the %s sample" % words[len(offered)], INDEX)
+        for path in offered:
+            self.assertTrue(os.path.exists(os.path.join(ROOT, path)), path)
+
     def test_the_page_quotes_the_real_thresholds(self):
         """The two count rules carry chosen numbers, and the page must quote them.
 
