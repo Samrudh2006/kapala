@@ -37,6 +37,87 @@ try:
 except ImportError:
     yaml = None
 
+# --------------------------------------------------------------------------
+# History: a measurement never replaces the one before it
+# --------------------------------------------------------------------------
+
+HISTORY_KEYS = (
+    "trace",
+    "real_events",
+    "real_agents",
+    "real_findings",
+    "rules",
+    "cases",
+    "cases_passed",
+    "planted",
+    "detected",
+    "atr",
+    "sigma",
+)
+
+
+def summarise(result):
+    """The figures a reader compares between runs, flat and in a fixed order."""
+    real = result["real_traffic"]
+    return {
+        "trace": real["trace"],
+        "real_events": real["events"],
+        "real_agents": real["agents"],
+        "real_findings": real["findings"],
+        "rules": result["rules"]["count"],
+        "cases": result["selftest"]["cases"],
+        "cases_passed": result["selftest"]["passed"],
+        "planted": result["planted"]["rules_planted"],
+        "detected": result["planted"]["detected"],
+        "atr": result["interop"]["atr_parsed_ok"],
+        "sigma": result["interop"]["sigma_parsed_ok"],
+    }
+
+
+def record_history(result, history_dir):
+    """Keep every measurement beside the current one, with what changed.
+
+    A page whose numbers were produced by the tool last week and re-measured
+    today should show both, so a reader can tell a re-measurement from a
+    correction. The snapshot is the whole measurement; index.json carries the
+    flat figures and a was/now diff against the run before it.
+    """
+    os.makedirs(history_dir, exist_ok=True)
+    index_path = os.path.join(history_dir, "index.json")
+    index = {"runs": []}
+    if os.path.exists(index_path):
+        with open(index_path, encoding="utf-8") as fh:
+            index = json.load(fh)
+
+    summary = summarise(result)
+    previous = index["runs"][-1]["summary"] if index["runs"] else None
+    changes = {}
+    if previous:
+        for key in HISTORY_KEYS:
+            if previous.get(key) != summary[key]:
+                changes[key] = {"was": previous.get(key), "now": summary[key]}
+
+    stamp = result["generated"].replace(":", "").replace("-", "")
+    snapshot = "measurement-" + stamp + ".json"
+    snapshot_path = os.path.join(history_dir, snapshot)
+    if not os.path.exists(snapshot_path):
+        with open(snapshot_path, "w", encoding="utf-8") as fh:
+            json.dump(result, fh, indent=2)
+
+    entry = {
+        "generated": result["generated"],
+        "file": snapshot,
+        "summary": summary,
+        "changes": changes,
+    }
+    if index["runs"] and index["runs"][-1]["generated"] == entry["generated"]:
+        index["runs"][-1] = entry
+    else:
+        index["runs"].append(entry)
+    with open(index_path, "w", encoding="utf-8") as fh:
+        json.dump(index, fh, indent=2)
+    return entry
+
 
 def main():
     ap = argparse.ArgumentParser()
@@ -163,6 +244,12 @@ def main():
     os.makedirs(os.path.dirname(args.out), exist_ok=True)
     with open(args.out, "w", encoding="utf-8") as fh:
         json.dump(out, fh, indent=2)
+
+    entry = record_history(out, os.path.join(HERE, "results", "history"))
+    if entry["changes"]:
+        print("changed since the previous run: " + ", ".join(sorted(entry["changes"])))
+    else:
+        print("no figure changed since the previous run")
 
     print(f"rules: {out['rules']['count']} {tiers}")
     print(f"self test: {selftest['passed']}/{selftest['cases']} cases")
