@@ -143,6 +143,11 @@ class ConsoleTakesYourInput(unittest.TestCase):
         self.assertIn("kapala.main(['scan', trace_path, '--min-severity', min_sev])", CONSOLE)
         self.assertIn('pyodide.globals.set("trace_path", path)', CONSOLE)
 
+    def test_the_result_can_be_copied_out(self):
+        self.assertIn('id="copyjson"', CONSOLE)
+        self.assertIn("kapala.main(['scan', trace_path, '--json', '--min-severity', min_sev])", CONSOLE)
+        self.assertIn("navigator.clipboard.writeText", CONSOLE)
+
     def test_the_severity_floor_reaches_the_engine(self):
         self.assertIn('id="severity"', CONSOLE)
         self.assertIn('pyodide.globals.set("min_sev", severityFloor())', CONSOLE)

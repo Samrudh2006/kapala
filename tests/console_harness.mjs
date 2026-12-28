@@ -65,7 +65,7 @@ function fire(el, type, event) {
     fn(event || { preventDefault() {}, target: el })
   );
 }
-for (const id of ["status", "out", "run", "trace", "path", "timing", "file", "pick", "paste", "usepaste", "hint", "severity", "floor"]) {
+for (const id of ["status", "out", "run", "trace", "path", "timing", "file", "pick", "paste", "usepaste", "hint", "severity", "floor", "copyjson"]) {
   elements.set(id, makeEl(id));
 }
 elements.get("severity").value = "informational";
@@ -82,6 +82,11 @@ globalThis.document = {
   },
 };
 globalThis.location = { search: "" };
+let clipboard = "";
+Object.defineProperty(globalThis, "navigator", {
+  value: { clipboard: { writeText: async (text) => { clipboard = text; } } },
+  configurable: true,
+});
 globalThis.FileReader = class {
   readAsText(file) {
     this.result = file.text;
@@ -261,5 +266,17 @@ ok(
   "choosing \"your trace\" again scans the pasted trace, not the last example: " + statusEl.textContent
 );
 ok(/pasted-trace\.jsonl/.test(elements.get("path").textContent), "the terminal names the pasted trace again");
+
+// 8. the result can leave the page as JSON
+elements.get("severity").value = "informational";
+fire(elements.get("severity"), "change");
+await settle(900);
+elements.get("copyjson").click();
+await settle(900);
+let parsed = null;
+try { parsed = JSON.parse(clipboard); } catch (e) { /* reported below */ }
+ok(parsed && parsed.summary && parsed.summary.findings === 7, "Copy JSON puts the whole result on the clipboard: " + (parsed && parsed.summary ? parsed.summary.findings + " findings" : "nothing parsed"));
+ok(parsed && Array.isArray(parsed.findings) && parsed.findings[0].evidence && parsed.findings[0].evidence[0].step >= 1, "the copied JSON carries the evidence steps a reader needs");
+ok(/7 findings copied/.test(elements.get("copyjson").textContent), "the button says what it copied: " + elements.get("copyjson").textContent);
 
 console.log("\n" + checks + " checks passed");

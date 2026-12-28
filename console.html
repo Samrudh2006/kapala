@@ -79,6 +79,7 @@
       <option value="critical">critical only</option>
     </select>
     <button class="primary" id="run" disabled>Run the scan</button>
+    <button id="copyjson" disabled title="copy this scan as JSON, the shape --json prints">Copy JSON</button>
     <span class="hint" id="hint">first load downloads the Python runtime (~10 MB), then it is cached</span>
   </div>
   <details class="paste">
@@ -140,6 +141,7 @@
   var pasteBtn = document.getElementById("usepaste");
   var hint = document.getElementById("hint");
   var severityEl = document.getElementById("severity");
+  var copyBtn = document.getElementById("copyjson");
   var pyodide = null;
   var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
   var userTrace = null;
@@ -183,6 +185,7 @@
       statusEl.textContent = "engine ready - " + bundle.count + " rules loaded";
       statusEl.className = "status ready";
       runBtn.disabled = false;
+      copyBtn.disabled = false;
       out.textContent = "ready. press Run the scan.";
     } catch (err) {
       statusEl.textContent = "the engine did not load: " + err.message;
@@ -332,6 +335,36 @@
     reader.readAsText(file);
   }
 
+  /* The same scan as --json, handed to the clipboard: a finding that cannot be
+   * pasted into a ticket is a finding someone retypes. */
+  function copyJson() {
+    if (!pyodide) return;
+    var label = copyBtn.textContent;
+    try {
+      pyodide.globals.set("trace_path", current.path);
+      pyodide.globals.set("min_sev", severityFloor());
+      var payload = pyodide.runPython([
+        "import io, contextlib, kapala",
+        "buf = io.StringIO()",
+        "with contextlib.redirect_stdout(buf):",
+        "    code = kapala.main(['scan', trace_path, '--json', '--min-severity', min_sev])",
+        "buf.getvalue()"
+      ].join("\n"));
+      var parsed = JSON.parse(payload);
+      var text = JSON.stringify(parsed, null, 2);
+      navigator.clipboard.writeText(text).then(function () {
+        copyBtn.textContent = parsed.findings.length + " findings copied";
+        setTimeout(function () { copyBtn.textContent = label; }, 1600);
+      }, function () {
+        copyBtn.textContent = "the browser refused the clipboard";
+        setTimeout(function () { copyBtn.textContent = label; }, 2000);
+      });
+    } catch (err) {
+      fail("could not copy the result", String(err && err.stack || err));
+    }
+  }
+
+  copyBtn.addEventListener("click", copyJson);
   runBtn.addEventListener("click", function () { scanPath(current.path, current.label); });
   traceSel.addEventListener("change", function () {
     if (!traceSel.value) {
