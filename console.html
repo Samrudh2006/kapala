@@ -98,6 +98,7 @@
   var hint = document.getElementById("hint");
   var pyodide = null;
   var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
+  var userTrace = null;
 
   function colour(text) {
     return text.split("\n").map(function (line) {
@@ -117,8 +118,10 @@
       pyodide = await loadPyodide();
       pyodide.FS.mkdirTree("/kapala");
       var files = ["kapala.py", "examples/sample-trace.jsonl", "examples/quiet-trace.jsonl"];
-      var ruleIndex = await (await fetch("results/rules-index.json")).json();
-      ruleIndex.forEach(function (r) { files.push("rules/" + r.id + ".json"); });
+      // One request for the whole pack, not eighteen: a slow connection paid
+      // eighteen round trips, and any single miss took the engine down.
+      var bundle = await (await fetch("results/rules-bundle.json")).json();
+      if (!bundle || !bundle.rules || !bundle.rules.length) throw new Error("the rule bundle is empty");
       for (var i = 0; i < files.length; i++) {
         var res = await fetch(files[i]);
         if (!res.ok) throw new Error("cannot fetch " + files[i]);
@@ -127,8 +130,12 @@
         if (parts.length > 1) pyodide.FS.mkdirTree("/kapala/" + parts.slice(0, -1).join("/"));
         pyodide.FS.writeFile("/kapala/" + files[i], text);
       }
+      pyodide.FS.mkdirTree("/kapala/rules");
+      bundle.rules.forEach(function (rule) {
+        pyodide.FS.writeFile("/kapala/rules/" + rule.id + ".json", JSON.stringify(rule, null, 2));
+      });
       pyodide.runPython('import sys, os\nos.chdir("/kapala")\nsys.path.insert(0, "/kapala")');
-      statusEl.textContent = "engine ready - " + ruleIndex.length + " rules loaded";
+      statusEl.textContent = "engine ready - " + bundle.count + " rules loaded";
       statusEl.className = "status ready";
       runBtn.disabled = false;
       out.textContent = "ready. press Run the scan.";
@@ -259,6 +266,7 @@
     opt.value = "";
     opt.textContent = shorten(name) + " - your trace, " + events + (events === 1 ? " event" : " events");
     traceSel.value = "";
+    userTrace = { path: path, label: name };
     hint.textContent = events + (events === 1 ? " event" : " events") + " read from " + name;
     scanPath(path, name);
   }
@@ -273,7 +281,13 @@
 
   runBtn.addEventListener("click", function () { scanPath(current.path, current.label); });
   traceSel.addEventListener("change", function () {
-    if (!traceSel.value) { pathEl.textContent = current.label; return; }
+    if (!traceSel.value) {
+      // the "your trace" option has no file path of its own: point Run back at
+      // the visitor's trace instead of silently leaving the last example set
+      if (userTrace) { current = { path: userTrace.path, label: userTrace.label }; }
+      pathEl.textContent = current.label;
+      return;
+    }
     current = { path: traceSel.value, label: traceSel.value };
     pathEl.textContent = current.label;
   });

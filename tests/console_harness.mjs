@@ -221,4 +221,24 @@ ok(/KPL-2026-001/.test(outEl.innerHTML), "a file picked through the input is sca
 ok(/visitor-trace\.jsonl/.test(elements.get("path").textContent), "the terminal names the file it scanned: " + elements.get("path").textContent);
 ok(/1 finding/.test(statusEl.textContent) || /2 findings/.test(statusEl.textContent), "status reports the file's count: " + statusEl.textContent);
 
+// 6. going back to "your trace" in the select scans the visitor's trace again
+const sampleFindings = /KPL-2026-001/.test(firstResult);
+pasteEl.value = sample;
+fire(elements.get("usepaste"), "click");
+await settle(900);
+traceSel.value = "examples/quiet-trace.jsonl";
+fire(traceSel, "change");
+runBtn.click();
+await settle(900);
+ok(/0 findings/.test(statusEl.textContent), "choosing a bundled example and running scans it: " + statusEl.textContent);
+traceSel.value = "";
+fire(traceSel, "change");
+runBtn.click();
+await settle(900);
+ok(
+  /7 findings/.test(statusEl.textContent) && sampleFindings,
+  "choosing \"your trace\" again scans the pasted trace, not the last example: " + statusEl.textContent
+);
+ok(/pasted-trace\.jsonl/.test(elements.get("path").textContent), "the terminal names the pasted trace again");
+
 console.log("\n" + checks + " checks passed");
