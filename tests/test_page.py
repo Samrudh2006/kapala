@@ -224,5 +224,32 @@ class RepoHygiene(unittest.TestCase):
         self.assertIn("scripts/check.py", workflow)
 
 
+class EntryPointTests(unittest.TestCase):
+    """The landing page's use-now control must land on a scan, not on a scroll.
+
+    The console has taken ?run=1 for a while; the landing page did not use it, so
+    "Use now" opened a console that said "engine ready" and waited for a press.
+    A stranger read the button, got a page that had done nothing, and had to find
+    the control that worked. These two tests hold the link and the behaviour.
+    """
+
+    def test_every_console_link_on_the_landing_page_carries_the_run_flag(self):
+        links = re.findall(r'<a\b[^>]*href="([^"]*console\.html[^"]*)"', INDEX)
+        self.assertTrue(links, "the landing page links to the console at least once")
+        for href in links:
+            self.assertEqual(href, "./console.html?run=1",
+                             "a console link without ?run=1 lands on a button, not on a scan")
+
+    def test_the_console_runs_on_arrival_and_says_so(self):
+        self.assertIn('params.get("run")', CONSOLE)
+        self.assertIn('params.get("trace")', CONSOLE, "a second input has to be reachable through the same link")
+        self.assertIn("if (autoRun)", CONSOLE, "the scan is conditional on the flag, not run for every visitor")
+        self.assertIn("runBtn.click()", CONSOLE, "the flag presses the same control a reader would")
+        self.assertIn("ran on arrival from the link", CONSOLE,
+                      "the console has to say the scan came from the link rather than from a press")
+
+
 if __name__ == "__main__":
     unittest.main()
+
+

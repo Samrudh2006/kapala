@@ -19,7 +19,7 @@
     <div class="wordmark">kapala<span>.</span></div>
     <div class="tagline">execution-layer detection for AI agents</div>
     <nav class="top-links">
-      <a href="./console.html">use now</a>
+      <a href="./console.html?run=1">use now</a>
       <a href="#measured">measured</a>
       <a href="#rules">rules</a>
       <a href="#install">install</a>
@@ -37,7 +37,7 @@
         model, a base64 blob from the network decoded by an interpreter.
       </p>
       <div class="cta">
-        <a class="btn btn-primary" href="./console.html">Use now</a>
+        <a class="btn btn-primary" href="./console.html?run=1">Use now</a>
         <a class="btn" href="https://github.com/Samrudh2006/kapala">Read the source</a>
       </div>
       <p class="muted small">18 rules &middot; 3 tiers &middot; 37 built-in test cases &middot; stdlib only, Python 3.8+</p>
@@ -59,7 +59,7 @@
 <span class="resp">  response: Block the send, rotate what was read, and check the destination.</span>
 
 <span class="muted">7 findings in 10 events: 4 critical, 1 high, 2 medium</span></pre>
-        <div class="runcard-foot"><span>Real output, captured from the tool</span><a href="./console.html">run it yourself &rarr;</a></div>
+        <div class="runcard-foot"><span>Real output, captured from the tool</span><a href="./console.html?run=1">run it yourself &rarr;</a></div>
       </div>
       <div class="why">
         <div class="why-title">Why it decided this</div>
@@ -124,9 +124,11 @@
   <section id="use">
     <h2>Use now</h2>
     <p class="sub">
-      <a href="./console.html"><b>Open the console</b></a>: the engine runs in the tab on Pyodide. Run the three sample
-      traces, open your own <code>.jsonl</code> file, or paste a trace, then filter by severity and copy the
-      result as JSON. No install, no account, no key. To run it on your own machine instead, two commands:
+      <a href="./console.html?run=1"><b>Open the console</b></a>: the engine runs in the tab on Pyodide, and the link
+      scans <code>examples/sample-trace.jsonl</code> as soon as it loads, so it lands on the seven findings rather than on a
+      button. From there, run the three sample traces (a benign run, and the blind spot), open your own <code>.jsonl</code> file, or paste a trace, then
+      filter by severity and copy the result as JSON. No install, no account, no key. To run it on your own machine
+      instead, two commands:
     </p>
     <div class="cmd-block">
       <div class="cmd-head"><span>shell</span><button class="copy" data-copy="git clone https://github.com/Samrudh2006/kapala &amp;&amp; cd kapala">copy</button></div>

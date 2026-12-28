@@ -477,7 +477,17 @@
   }
   var autoRun = params.get("run") === "1";
   var booted = boot();
-  if (autoRun) { booted.then(function () { if (!runBtn.disabled) runBtn.click(); }); }
+  if (autoRun) {
+    /* The landing page's "use now" carries ?run=1, so the link lands on a scan
+     * rather than on a button that says "Run the scan". The hint says which of
+     * the two the reader is looking at, so an arrival run is not passed off as a
+     * press, and ?trace= makes a second input reachable through the same link. */
+    booted.then(function () {
+      if (runBtn.disabled) return;
+      hint.textContent = "ran on arrival from the link: this trace was scanned without a press";
+      runBtn.click();
+    });
+  }
 })();
 </script>
 </body>
