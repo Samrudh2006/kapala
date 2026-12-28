@@ -151,16 +151,24 @@ def all_match(conds, event) -> bool:
 
 
 def find_sequences(events, conds, window):
-    """Ordered conditions inside a window of consecutive events."""
+    """Ordered conditions inside a window of consecutive events.
+
+    Each hit is a list of (event index, step) pairs rather than bare indexes, so
+    the evidence for a finding can name the condition that actually matched that
+    event. Before this, evidence for a sequence rule picked the first condition
+    whose field happened to be filled on the event, which could point a reader at
+    the wrong field: a shell call that also carried text was reported as a text
+    match.
+    """
     hits = []
     n = len(events)
     for start in range(n):
         if not all_match(conds[0], events[start]):
             continue
         pos = start
-        matched = [start]
+        matched = [(start, 0)]
         ok = True
-        for cond in conds[1:]:
+        for step, cond in enumerate(conds[1:], start=1):
             found = -1
             for j in range(pos + 1, min(n, start + window + 1)):
                 if all_match(cond, events[j]):
@@ -169,7 +177,7 @@ def find_sequences(events, conds, window):
             if found < 0:
                 ok = False
                 break
-            matched.append(found)
+            matched.append((found, step))
             pos = found
         if ok:
             hits.append(matched)
@@ -181,7 +189,7 @@ def find_counts(events, cond, window, threshold):
     n = len(events)
     for start in range(n):
         end = min(n, start + window)
-        idx = [j for j in range(start, end) if cond_match(cond, events[j])]
+        idx = [(j, 0) for j in range(start, end) if cond_match(cond, events[j])]
         if len(idx) >= threshold:
             hits.append(idx)
     return hits
@@ -230,11 +238,13 @@ def scan_events(events, rules, min_severity="informational"):
             spec = det["count"]
             hits = find_counts(events, spec, max(1, window), int(spec.get("count_gte", 2)))
         elif "all" in det:
-            hits = [[e["i"]] for e in events if all_match(det["all"], e)]
+            hits = [[(e["i"], 0)] for e in events if all_match(det["all"], e)]
         for hit in hits:
-            involved = [events[i] for i in hit if 0 <= i < len(events)]
+            involved = [(i, step) for i, step in hit if 0 <= i < len(events)]
             if not involved:
                 continue
+            first = events[involved[0][0]]
+            last = events[involved[-1][0]]
             findings.append(
                 {
                     "rule": rule["id"],
@@ -242,18 +252,19 @@ def scan_events(events, rules, min_severity="informational"):
                     "severity": rule_severity(rule),
                     "tier": rule_tier(rule),
                     "tags": rule.get("tags", []),
-                    "agent": involved[0].get("agent", "default"),
-                    "events": [e["i"] for e in involved],
-                    "first_ts": involved[0].get("ts", ""),
-                    "last_ts": involved[-1].get("ts", ""),
+                    "agent": first.get("agent", "default"),
+                    "events": [i for i, _step in involved],
+                    "first_ts": first.get("ts", ""),
+                    "last_ts": last.get("ts", ""),
                     "evidence": [
                         {
-                            "index": e["i"],
-                            "type": e.get("type", ""),
-                            "tool": e.get("tool", ""),
-                            "field": _evidence_field(rule, e),
+                            "index": i,
+                            "step": step + 1,
+                            "type": events[i].get("type", ""),
+                            "tool": events[i].get("tool", ""),
+                            "field": _evidence_field(conditions_for_step(det, step), events[i]),
                         }
-                        for e in involved
+                        for i, step in involved
                     ],
                     "response": rule.get("response", {}).get("message", ""),
                 }
@@ -261,18 +272,32 @@ def scan_events(events, rules, min_severity="informational"):
     return findings
 
 
-def _evidence_field(rule, event):
-    """A short, safe excerpt: the field the rule keyed on, trimmed."""
-    det = rule.get("detection", {})
-    conds = det.get("sequence") or det.get("all") or []
-    if det.get("count"):
-        conds = [det["count"]]
-    for cond in conds:
-        for single in (cond if isinstance(cond, list) else [cond]):
-            field = single.get("field", "text")
-            value = event.get(field, "")
-            if value:
-                return f"{field}: {value[:120]}"
+def conditions_for_step(det, step):
+    """The detection condition that matched at this step of a hit."""
+    if "sequence" in det:
+        sequence = det["sequence"]
+        return sequence[step] if 0 <= step < len(sequence) else {}
+    if "count" in det:
+        return det["count"]
+    return det.get("all", {})
+
+
+def _evidence_field(conds, event):
+    """A short, safe excerpt from the field the rule keyed on for this event.
+
+    A step can hold several conditions that must all match. When it does, the
+    excerpt comes from the most specific one: "type: tool_call" says nothing a
+    reader did not already know from the line above it, so a condition on any
+    other field is preferred when it has a value.
+    """
+    singles = conds if isinstance(conds, list) else [conds]
+    ordered = [c for c in singles if c.get("field", "text") != "type"]
+    ordered += [c for c in singles if c.get("field", "text") == "type"]
+    for single in ordered:
+        field = single.get("field", "text")
+        value = event.get(field, "")
+        if value:
+            return f"{field}: {value[:120]}"
     for field in ("text", "args", "result"):
         if event.get(field):
             return f"{field}: {event[field][:120]}"

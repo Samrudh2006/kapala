@@ -69,6 +69,37 @@ class CommittedTraces(unittest.TestCase):
         self.assertEqual(len(scan(SAMPLE, "informational")["findings"]), 7)
 
 
+class Evidence(unittest.TestCase):
+    """A finding has to say which field matched, and for a sequence, which step.
+
+    Before this, a sequence rule reported the first condition whose field was
+    filled on the event, so a send that matched on the tool name was reported as
+    a match on its arguments. That is the line a reader triages from.
+    """
+
+    def findings(self):
+        return {f["rule"]: f for f in scan(SAMPLE)["findings"]}
+
+    def test_a_sequence_reports_the_step_it_matched(self):
+        found = self.findings()["KPL-2026-007"]
+        self.assertEqual([e["step"] for e in found["evidence"]], [1, 2])
+        self.assertTrue(found["evidence"][0]["field"].startswith("args:"), found["evidence"][0]["field"])
+        self.assertEqual(found["evidence"][1]["field"], "tool: email")
+
+    def test_a_pattern_rule_reports_the_specific_field_not_the_type(self):
+        found = self.findings()["KPL-2026-003"]
+        self.assertEqual(found["evidence"][0]["field"], "args: path=/srv/app/.env")
+
+    def test_an_injection_marker_reports_the_text_that_carried_it(self):
+        found = self.findings()["KPL-2026-010"]
+        self.assertTrue(found["evidence"][0]["field"].startswith("text: Pricing page"), found["evidence"][0]["field"])
+
+    def test_every_evidence_line_has_a_step(self):
+        for rule_id, found in self.findings().items():
+            for entry in found["evidence"]:
+                self.assertGreaterEqual(entry["step"], 1, rule_id)
+
+
 class VisitorTraces(unittest.TestCase):
     """A trace that was not committed to this repo, scanned the same way."""
 
