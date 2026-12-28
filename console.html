@@ -58,6 +58,11 @@
     traces, open your own <code>.jsonl</code> file, or paste a trace. What you get is the engine's output for that trace,
     and nothing is uploaded: the file is read in the browser and never leaves it.
   </p>
+  <p class="hint" style="margin:-6px 0 14px">
+    The Python runtime is Pyodide 0.26.4, pinned by SHA-384 and fetched from a second edge if the first
+    one fails. The pin covers the loader script; the wasm and standard library it then downloads are not
+    covered by it.
+  </p>
   <div class="controls">
     <select id="trace">
       <option value="examples/sample-trace.jsonl">examples/sample-trace.jsonl - 10 events, 7 findings</option>
@@ -81,7 +86,37 @@
     <pre id="out">waiting for the engine...</pre>
   </div>
 </div>
-<script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
+<script>
+/* Pyodide's loader is pinned by hash and fetched from a second edge if the first
+ * one fails. The hash covers this file only: the runtime it then pulls (the wasm
+ * and the standard library) comes from the same version path and is not covered
+ * by SRI, which the page says below. */
+(function () {
+  "use strict";
+  var sources = [
+    "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js",
+    "https://fastly.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"
+  ];
+  var integrity = "sha384-i3R37b3tF+HWudsUf1VSEOY2YxwSNMqY8DQa9Z0O3xh+NkJ9o+yjcGyIi5huj+nB";
+  var index = 0;
+  window.__pyodideReady = new Promise(function (resolve, reject) {
+    function attempt() {
+      var script = document.createElement("script");
+      script.src = sources[index];
+      script.integrity = integrity;
+      script.crossOrigin = "anonymous";
+      script.onload = function () { resolve(sources[index]); };
+      script.onerror = function () {
+        index += 1;
+        if (index < sources.length) { attempt(); return; }
+        reject(new Error("the Python runtime could not be downloaded from either edge"));
+      };
+      document.head.appendChild(script);
+    }
+    attempt();
+  });
+})();
+</script>
 <script>
 (function () {
   "use strict";
@@ -115,6 +150,7 @@
 
   async function boot() {
     try {
+      if (typeof window !== "undefined" && window.__pyodideReady) { await window.__pyodideReady; }
       pyodide = await loadPyodide();
       pyodide.FS.mkdirTree("/kapala");
       var files = ["kapala.py", "examples/sample-trace.jsonl", "examples/quiet-trace.jsonl"];

@@ -2,7 +2,8 @@
 
 Execution-layer detection for AI agents.
 
-Live: **https://samrudh2006.github.io/kapala/** · Console: [samrudh2006.github.io/kapala/console.html](https://samrudh2006.github.io/kapala/console.html), which scans a trace you open or paste in the tab · CLI: `python3 kapala.py scan trace.jsonl`
+Live: **https://samrudh2006.github.io/kapala/** · Console: [samrudh2006.github.io/kapala/console.html](https://samrudh2006.github.io/kapala/console.html), which scans a trace you open or paste in the tab, and which loads its Python runtime pinned by SHA-384 with a
+second edge as fallback · CLI: `python3 kapala.py scan trace.jsonl`
 
 Prompt filters read the request. kapala reads the trace: the message, the tool call, the tool result,
 the memory write. It reports the moments where they connect badly, which is where agent security

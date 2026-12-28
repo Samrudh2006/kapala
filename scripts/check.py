@@ -7,7 +7,8 @@ documentation, so everything lives here by name:
   1. the rule pack's own cases      python3 kapala.py selftest
   2. the engine and the results/    tests/test_*.py
   3. the console's wiring           tests/console_harness.mjs (needs node)
-  4. the console at 390x844         tests/console_mobile.mjs (needs node and Chrome)
+  4. the runtime loader             tests/console_boot.mjs (needs node and Chrome)
+  5. the console at 390x844         tests/console_mobile.mjs (needs node and Chrome)
 
     python3 scripts/check.py [--quiet]
 
@@ -72,6 +73,12 @@ def main():
         )
         results.append(
             (
+                "runtime loader",
+                run("runtime loader", [node, os.path.join(ROOT, "tests", "console_boot.mjs")]),
+            )
+        )
+        results.append(
+            (
                 "console layout at 390x844",
                 run(
                     "console layout at 390x844",
@@ -81,6 +88,7 @@ def main():
         )
     else:
         results.append(("console wiring", None))
+        results.append(("runtime loader", None))
         results.append(("console layout at 390x844", None))
         print("\n== console checks\n   SKIPPED: node is not installed, so the console is unproven here")
 
