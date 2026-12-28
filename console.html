@@ -35,6 +35,11 @@
   .paste-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; }
   .paste-row button { background: var(--panel-2); color: var(--text); border: 1px solid var(--line); border-radius: 8px; padding: 9px 13px; font-size: 14px; font-family: inherit; cursor: pointer; }
   .term.drop { border-color: var(--accent); }
+  .evidence { margin: 0 0 14px; }
+  .evidence h2 { font-size: 15px; margin: 0 0 8px; color: var(--muted); font-weight: 500; }
+  .evidence details { border: 1px solid var(--line); border-radius: 8px; background: var(--panel-2); padding: 8px 12px; margin: 6px 0; }
+  .evidence summary { cursor: pointer; font-size: 13.5px; }
+  .evidence pre { margin: 8px 0 0; padding: 10px 12px; background: #0d1014; border-radius: 6px; font-family: var(--mono); font-size: 12px; line-height: 1.5; color: #cfd6de; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 40vh; overflow: auto; }
   @media (max-width: 560px) {
     /* A wrapping flex row clipped the command line at 390px: the bar's content was
      * 36px inside an 18px box, so the text was cut in half. A column cannot do that. */
@@ -90,6 +95,7 @@
       <span class="hint">JSONL, one JSON object per line. Ctrl+Enter scans. It is read in this tab and never uploaded.</span>
     </div>
   </details>
+  <div id="evidence" class="evidence"></div>
   <div class="term">
     <div class="termbar"><span>python3 kapala.py scan <span id="path">examples/sample-trace.jsonl</span><span id="floor"></span></span><span class="spacer" id="timing"></span></div>
     <pre id="out">waiting for the engine...</pre>
@@ -142,6 +148,7 @@
   var hint = document.getElementById("hint");
   var severityEl = document.getElementById("severity");
   var copyBtn = document.getElementById("copyjson");
+  var evidenceEl = document.getElementById("evidence");
   var pyodide = null;
   var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
   var userTrace = null;
@@ -288,6 +295,7 @@
             (ruleTotal ? ", " + fired + " of " + ruleTotal + " rules" : "")
           : "scan finished";
         statusEl.className = "status ready";
+        showEvidence(path);
       } catch (err) {
         fail("the scan failed", String(err && err.stack || err));
       }
@@ -348,6 +356,54 @@
     reader.onload = function () { useTrace(file.name, String(reader.result || "")); };
     reader.onerror = function () { fail("could not read that file", "The browser refused to read " + file.name + "."); };
     reader.readAsText(file);
+  }
+
+  /* The raw events behind each finding. Every value here comes from the trace,
+   * which is a stranger's file, so it goes in as text nodes and never as markup. */
+  function showEvidence(path) {
+    if (!pyodide) return;
+    evidenceEl.textContent = "";
+    try {
+      pyodide.globals.set("trace_path", path);
+      pyodide.globals.set("min_sev", severityFloor());
+      var payload = JSON.parse(pyodide.runPython([
+        "import io, contextlib, kapala",
+        "buf = io.StringIO()",
+        "with contextlib.redirect_stdout(buf):",
+        "    code = kapala.main(['scan', trace_path, '--json', '--min-severity', min_sev])",
+        "buf.getvalue()"
+      ].join("\n")));
+      var raw = pyodide.FS.readFile(path, { encoding: "utf8" });
+      var lines = raw.split("\n");
+      var heading = document.createElement("h2");
+      heading.textContent = "The events behind each finding (" + payload.findings.length + ")";
+      evidenceEl.appendChild(heading);
+      payload.findings.slice(0, 40).forEach(function (finding) {
+        var details = document.createElement("details");
+        var summary = document.createElement("summary");
+        summary.textContent = finding.rule + "  " + finding.title + "  -  events " + finding.events.join(", ");
+        details.appendChild(summary);
+        var pre = document.createElement("pre");
+        var shown = [];
+        finding.events.slice(0, 6).forEach(function (index) {
+          if (index >= 0 && index < lines.length && lines[index].trim()) { shown.push(lines[index].trim()); }
+        });
+        pre.textContent = shown.join("\n") || "(the trace line is empty for this index)";
+        details.appendChild(pre);
+        evidenceEl.appendChild(details);
+      });
+      if (payload.findings.length > 40) {
+        var more = document.createElement("p");
+        more.className = "hint";
+        more.textContent = "showing the first 40 of " + payload.findings.length + " findings; Copy JSON has all of them";
+        evidenceEl.appendChild(more);
+      }
+    } catch (err) {
+      var problem = document.createElement("p");
+      problem.className = "hint";
+      problem.textContent = "the raw events could not be shown: " + err.message;
+      evidenceEl.appendChild(problem);
+    }
   }
 
   /* The same scan as --json, handed to the clipboard: a finding that cannot be

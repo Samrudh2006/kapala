@@ -158,6 +158,23 @@ try {
   check(/7 findings/.test(after.status), "a pasted trace scans at 390px: " + after.status);
   check(/KPL-2026-001/.test(after.out), "the findings render at 390px");
 
+  // the panel of raw events is new UI: open one at this width and measure it
+  const panel = JSON.parse(await evaluate(`(function(){
+    var details = document.querySelector('#evidence details');
+    if (!details) return JSON.stringify({present:false});
+    details.open = true;
+    var panelEl = document.getElementById('evidence');
+    var pre = details.querySelector('pre');
+    var pb = panelEl.getBoundingClientRect();
+    return JSON.stringify({present:true,
+      panelRight: Math.round(pb.right), panelScrollW: panelEl.scrollWidth, panelClientW: panelEl.clientWidth,
+      preScrollW: pre ? pre.scrollWidth : 0, preClientW: pre ? pre.clientWidth : 0,
+      text: (pre ? pre.textContent : '').slice(0, 40)});})()`));
+  check(panel.present, "a finding's raw events are there to open");
+  check(panel.panelRight <= WIDTH, "the events panel stays inside the viewport (right " + panel.panelRight + ")");
+  check(panel.panelScrollW <= panel.panelClientW + 1, "the events panel does not scroll sideways (" + panel.panelScrollW + "/" + panel.panelClientW + ")");
+  check(panel.preScrollW <= panel.preClientW + 1, "a raw event line wraps instead of overflowing (" + panel.preScrollW + "/" + panel.preClientW + ")");
+
   const again = JSON.parse(await evaluate(`(function(){
     var d=document.documentElement, bar=document.querySelector('.term .termbar');
     return JSON.stringify({docScrollW:d.scrollWidth, vw:window.innerWidth,
