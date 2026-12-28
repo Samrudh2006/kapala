@@ -145,6 +145,7 @@
   var pyodide = null;
   var current = { path: "examples/sample-trace.jsonl", label: "examples/sample-trace.jsonl" };
   var userTrace = null;
+  var ruleTotal = 0;
 
   function colour(text) {
     return text.split("\n").map(function (line) {
@@ -182,6 +183,7 @@
         pyodide.FS.writeFile("/kapala/rules/" + rule.id + ".json", JSON.stringify(rule, null, 2));
       });
       pyodide.runPython('import sys, os\nos.chdir("/kapala")\nsys.path.insert(0, "/kapala")');
+      ruleTotal = bundle.count;
       statusEl.textContent = "engine ready - " + bundle.count + " rules loaded";
       statusEl.className = "status ready";
       runBtn.disabled = false;
@@ -232,6 +234,17 @@
     return n;
   }
 
+  /* How much of the pack actually ran, read off the output the reader is looking
+   * at: a finding count says how bad the trace is, this says how much was checked. */
+  function rulesFired(text) {
+    var seen = {};
+    text.split("\n").forEach(function (line) {
+      var match = line.match(/^\[[A-Z]+\s*\]\s+(KPL-\d{4}-\d{3})/);
+      if (match) seen[match[1]] = true;
+    });
+    return Object.keys(seen).length;
+  }
+
   function fail(message, detail) {
     statusEl.textContent = message;
     statusEl.className = "status failed";
@@ -269,8 +282,10 @@
         out.innerHTML = colour(text);
         timing.textContent = Math.round(performance.now() - started) + " ms in this tab";
         var summary = text.match(/(\d+) findings \(/);
+        var fired = rulesFired(text);
         statusEl.textContent = summary
-          ? summary[1] + (summary[1] === "1" ? " finding" : " findings")
+          ? summary[1] + (summary[1] === "1" ? " finding" : " findings") +
+            (ruleTotal ? ", " + fired + " of " + ruleTotal + " rules" : "")
           : "scan finished";
         statusEl.className = "status ready";
       } catch (err) {

@@ -193,6 +193,7 @@ await settle(900);
 const firstResult = outEl.innerHTML;
 ok(/KPL-2026-001/.test(firstResult), "a pasted trace is scanned by the real engine (KPL-2026-001 found)");
 ok(/7 findings/.test(statusEl.textContent), "status reports the pasted trace's own count: " + statusEl.textContent);
+ok(/7 of 18 rules/.test(statusEl.textContent), "status says how much of the pack fired: " + statusEl.textContent);
 ok(traceSel.value === "", "the select switches to the visitor's trace rather than a bundled one");
 
 // 2. a different pasted trace, different result
@@ -237,6 +238,7 @@ severityEl.value = "high";
 fire(severityEl, "change");
 await settle(900);
 ok(/5 findings/.test(statusEl.textContent), "high and above on the sample trace: " + statusEl.textContent);
+ok(/5 of 18 rules/.test(statusEl.textContent), "the coverage figure follows the floor: " + statusEl.textContent);
 ok(/--min-severity high/.test(elements.get("floor").textContent), "the terminal shows the floor that was applied");
 severityEl.value = "critical";
 fire(severityEl, "change");
