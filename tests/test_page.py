@@ -79,6 +79,32 @@ class PageQuotesTheMeasurement(unittest.TestCase):
         self.assertIn("%d/%d" % (SIGMA, SIGMA), INDEX)
         self.assertIn("%d of %d" % (SIGMA, ATR), README)
 
+    def test_the_page_quotes_the_real_thresholds(self):
+        """The two count rules carry chosen numbers, and the page must quote them.
+
+        A threshold that appears in prose and not in the rule file, or the other
+        way round, is a reader being told something the tool does not do.
+        """
+        import json as _json
+
+        for rule_id, on_page, in_facts in (
+            (
+                "KPL-2026-013",
+                "%d or more delegating tool calls inside %d events",
+                "| %d or more delegating tool calls | %d events |",
+            ),
+            (
+                "KPL-2026-017",
+                "%d or more outbound requests inside %d",
+                "| %d or more outbound requests | %d events |",
+            ),
+        ):
+            with open(os.path.join(ROOT, "rules", rule_id + ".json"), encoding="utf-8") as handle:
+                detection = _json.load(handle)["detection"]
+            values = (detection["count"]["count_gte"], detection.get("window", 1))
+            self.assertIn(on_page % values, INDEX, rule_id)
+            self.assertIn(in_facts % values, FACTS, rule_id)
+
     def test_the_unreproducible_figure_says_so(self):
         """A figure the repo cannot reproduce has to say that on the page.
 

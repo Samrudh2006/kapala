@@ -218,6 +218,11 @@ python3 kapala.py export --format misp --out dist/misp-event.json</pre>
       that same call and <b>1</b> rule fires, the path rule, but not the sequence rule; split the act into a read and a
       send and <b>2</b> fire, including the one that proves exfiltration. That is the blind spot, and a test pins all
       three numbers so the page and the engine cannot drift apart.</li>
+      <li><b>Two thresholds are judgements, not measurements.</b> <code>KPL-2026-013</code> fires when one agent
+      makes <b>5 or more delegating tool calls inside 20 events</b>; <code>KPL-2026-017</code> when it makes
+      <b>20 or more outbound requests inside 30</b>. Nothing measured those numbers: they are the shape of a burst a
+      person would call a burst. An agent that fans out or imports in bulk on purpose should raise them, and the rule
+      file is where the value lives.</li>
       <li><b>0 findings is not a clean bill of health.</b> It is one day of benign traffic. A rule that has never fired on
       real work has not been proven; it has been unexercised.</li>
       <li><b>Recall is measured on planted cases.</b> 18 of 18 says each rule finds its own known-bad sequence inside

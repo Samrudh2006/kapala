@@ -133,6 +133,18 @@ here, and the site says so with the numbers above rather than in the abstract.
 python3 kapala.py scan examples/opaque-trace.jsonl      # 0 findings, and that is the point
 ```
 
+## 8. The two thresholds, and why they are not measurements
+
+| Rule | Fires when | Window | Chosen, not measured |
+| --- | --- | --- | --- |
+| `KPL-2026-013` agent spawns or delegates in a burst | 5 or more delegating tool calls | 20 events | yes |
+| `KPL-2026-017` burst of outbound requests | 20 or more outbound requests | 30 events | yes |
+
+The other sixteen rules match a shape in one event or an ordered sequence, which either happens in the trace or does
+not. These two count events, and a count needs a number. Those numbers were picked as the shape of a burst a person
+would call a burst; no traffic was measured to choose them, and a pack that has never seen your traffic cannot measure
+them for you. `tests/test_page.py` reads the values out of the rule files and fails if the page stops quoting them.
+
 ## Reproduce
 
 ```bash
