@@ -399,3 +399,10 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
   .runcard-body { max-height: 260px; }
   .hero-stats b { min-width: 64px; font-size: 16px; }
 }
+
+/* The install band used to be one command block and a sentence, 278px of page.
+   It now shows the commands and the transcript they printed, side by side. */
+.install-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; margin: 0 0 16px; }
+.install-grid .term { margin: 0; }
+.install-grid pre { margin: 0; }
+@media (max-width: 900px) { .install-grid { grid-template-columns: 1fr; } }
