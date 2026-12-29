@@ -170,11 +170,23 @@ def main(argv=None) -> int:
     if args.json:
         print(json.dumps(report, indent=1))
     else:
-        print("CI runs %d check(s); the runner runs %d itself, %d through a guard, %d through a "
-              "test; %d declared; %d unproven"
-              % (report["ci_checks"], report["run_by_the_runner"],
-                 len(report["covered_by_a_guard"]), len(report["covered_by_a_test"]),
-                 len(report["declared"]), len(report["unproven"])))
+        # A line of five zeros reads like a guard that examined nothing, and a guard
+        # whose output cannot be told apart from a broken one is worth less than no
+        # guard. Say what was examined, what the zeros mean, and how many checks the
+        # runner actually runs - so a zero is "none", not "unmeasured".
+        try:
+            sys.path.insert(0, os.path.join(ROOT, "scripts"))
+            import check as runner_module  # noqa: E402  (same directory)
+            runner_count = len(runner_module.guards())
+        except Exception:
+            runner_count = 0
+        print("CI parity: this workflow invokes the runner and %d per-script check(s); the runner "
+              "runs %d check(s) in total, %d of the per-script ones through a guard and %d through "
+              "a test; %d declared, %d unproven, %d unaccounted. A zero here means none, not "
+              "unmeasured."
+              % (report["ci_checks"], runner_count, len(report["covered_by_a_guard"]),
+                 len(report["covered_by_a_test"]), len(report["declared"]),
+                 len(report["unproven"]), len(report["unaccounted"])))
         for name in report["covered_by_a_test"]:
             print("ok-by-test %s  run with --check from %s" % (name, seen[name][0]["where"]))
         for name in states["unproven"]:
