@@ -80,6 +80,8 @@ def guards():
          [python, os.path.join(ROOT, "scripts", "make_build.py"), "--check"]),
         (os.path.join(ROOT, "scripts", "measure_blind_spot.py"),
          [python, os.path.join(ROOT, "scripts", "measure_blind_spot.py"), "--check"]),
+        (os.path.join(ROOT, "scripts", "check_claims.py"),
+         [python, os.path.join(ROOT, "scripts", "check_claims.py")]),
         (os.path.join(ROOT, "kapala.py"),
          [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         (os.path.join(ROOT, "tests"),

@@ -1,0 +1,35 @@
+{
+  "repo": "kapala",
+  "_comment": "Each claim is a sentence a commit message made about this page. The guard asks the served HTML whether it is true: the drawing inside the section the message named, the block that was added, the phone source that was supposed to ship.",
+  "claims": [
+    {
+      "name": "the rule pack carries the severity chart",
+      "page": "index.html",
+      "section": "rules",
+      "contains": ["<svg class=\"sevchart\"", "chart:rule-severity:start"]
+    },
+    {
+      "name": "the rule pack names the platforms it sits beside",
+      "page": "index.html",
+      "section": "rules",
+      "contains": ["LangSmith", "Langfuse"]
+    },
+    {
+      "name": "the limits band draws its own blind spot",
+      "page": "index.html",
+      "section": "limits",
+      "contains": ["<svg class=\"blindspot\"", "chart:blind-spot:start"]
+    },
+    {
+      "name": "the install band shows the captured export transcript",
+      "page": "index.html",
+      "section": "install",
+      "contains": ["<pre id=\"export-run\">", "results/export-run.txt"]
+    },
+    {
+      "name": "phones get the 390 capture",
+      "page": "index.html",
+      "contains": ["srcset=\"art/scan-output-390.png?v=", "media=\"(max-width: 700px)\""]
+    }
+  ]
+}
