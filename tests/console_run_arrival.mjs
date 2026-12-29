@@ -52,7 +52,7 @@ const debugPort = await freePort();
 // KAPALA_BLOCK_ENGINE=1 reproduces the CI runner that cannot reach the CDN the
 // Python runtime comes from, so the failure message can be read rather than guessed.
 const extraArgs = process.env.KAPALA_BLOCK_ENGINE
-  ? ["--host-resolver-rules=MAP cdn.jsdelivr.net 127.0.0.1, MAP fastly.jsdelivr.net 127.0.0.1"]
+  ? ["--host-resolver-rules=MAP cdn.jsdelivr.net 127.0.0.1, MAP fastly.jsdelivr.net 127.0.0.1, MAP unpkg.com 127.0.0.1"]
   : [];
 const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=" + debugPort, "--no-sandbox",
   "--disable-gpu", "--disable-dev-shm-usage", "--window-size=1280,900", ...extraArgs, "about:blank"], { stdio: "ignore" });

@@ -127,7 +127,8 @@
       script.onerror = function () {
         index += 1;
         if (index < sources.length) { attempt(); return; }
-        reject(new Error("the Python runtime could not be downloaded from either edge"));
+        reject(new Error("the Python runtime could not be downloaded from any of the " +
+          sources.length + " edges"));
       };
       document.head.appendChild(script);
     }
