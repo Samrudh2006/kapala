@@ -415,3 +415,9 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
 .sevchart { display: block; }
 .sevchart-label { fill: #9aa4b2; font: 12px/1 var(--mono, monospace); }
 .sevchart-value { fill: #e7e9ec; font: 600 12px/1 var(--mono, monospace); }
+
+/* A command block holds lines that cannot wrap, so on a 390px viewport the block
+   stretched to 853px and the whole page scrolled sideways: a phone user saw a cut
+   card. The block now stays inside its column and the long lines scroll inside it. */
+.cmd-block, figure.term, .install-grid > * { max-width: 100%; min-width: 0; }
+.cmd-block pre, figure.term pre { overflow-x: auto; max-width: 100%; }
