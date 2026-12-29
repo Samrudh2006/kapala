@@ -38,6 +38,21 @@ def run(label, command, cwd=ROOT):
         print("   FAIL (exit %d)" % result.returncode)
         return False
     tail = [line for line in output.strip().splitlines() if line.strip()]
+    # unittest's last line is "OK (skipped=1)", which says nothing about how many
+    # tests ran: a discovery that matched nothing prints "OK" and passes. The count
+    # comes from its own "Ran N tests" line, and N of 0 is a failure.
+    if "unittest" in command:
+        ran = [line for line in tail if line.strip().startswith("Ran ")]
+        count = int(ran[0].split()[1]) if ran else 0
+        if count == 0:
+            print(output.rstrip())
+            print("   FAIL - the test suite ran no tests at all")
+            return False
+        skipped_note = ""
+        if tail and "skipped=" in tail[-1]:
+            skipped_note = ", " + tail[-1].strip().replace("OK (", "").rstrip(")")
+        print("   PASS - %d test(s) ran%s" % (count, skipped_note))
+        return True
     print("   PASS" + (" - " + tail[-1].strip() if tail else ""))
     return True
 
