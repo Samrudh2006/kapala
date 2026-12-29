@@ -5,4 +5,4 @@
 # which is empty here - everything is already staged - and would examine nothing.
 #
 # Install with: git config core.hooksPath .githooks
-exec python3 "$(git rev-parse --show-toplevel)/scripts/check_staged.py" --intends $(git diff --cached --name-only)
+exec python3 "$(git rev-parse --show-toplevel)/scripts/check_staged.py" --intends-all
