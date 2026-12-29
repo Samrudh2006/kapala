@@ -63,8 +63,13 @@ def local_assets() -> list[str]:
 
 
 def compute() -> dict:
-    files = {PAGE: sha256(os.path.join(ROOT, PAGE))}
+    # Every page at the root, not only index.html: a build identity that covers one
+    # page of three lets console.html change without the served build saying so.
+    pages = sorted(p for p in os.listdir(ROOT) if p.endswith(".html"))
+    files = {name: sha256(os.path.join(ROOT, name)) for name in pages}
     for path in local_assets():
+        if path in files:
+            continue
         files[path] = sha256(os.path.join(ROOT, path))
     digest = hashlib.sha256()
     for path in sorted(files):
