@@ -74,6 +74,8 @@ def guards():
          [python, os.path.join(ROOT, "scripts", "render_figures.py"), "--check"]),
         (os.path.join(ROOT, "scripts", "check_export_transcript.py"),
          [python, os.path.join(ROOT, "scripts", "check_export_transcript.py")]),
+        (os.path.join(ROOT, "scripts", "make_chart.py"),
+         [python, os.path.join(ROOT, "scripts", "make_chart.py"), "--check"]),
         (os.path.join(ROOT, "kapala.py"),
          [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         (os.path.join(ROOT, "tests"),

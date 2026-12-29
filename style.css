@@ -406,3 +406,12 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
 .install-grid .term { margin: 0; }
 .install-grid pre { margin: 0; }
 @media (max-width: 900px) { .install-grid { grid-template-columns: 1fr; } }
+
+/* The rule pack band carried a table and nothing else. The chart is drawn from
+   results/measurement.json by scripts/make_chart.py, and --check fails when the
+   two disagree. */
+.chart-fig { margin: 22px 0 8px; }
+.chart-fig figcaption { margin: 0 0 10px; }
+.sevchart { display: block; }
+.sevchart-label { fill: #9aa4b2; font: 12px/1 var(--mono, monospace); }
+.sevchart-value { fill: #e7e9ec; font: 600 12px/1 var(--mono, monospace); }

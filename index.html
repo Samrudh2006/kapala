@@ -9,7 +9,7 @@
 <meta property="og:description" content="A rule pack that watches what an agent did, not what it was asked.">
 <meta property="og:image" content="art/scan-output.png">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=f35353b4c6">
+<link rel="stylesheet" href="style.css?v=c9fee129b2">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -181,6 +181,32 @@
         </tbody>
       </table>
     </div>
+
+    <figure class="chart-fig">
+    <figcaption class="sub">The pack's own shape, read from <code>results/measurement.json</code>, by severity.</figcaption>
+    <!-- chart:rule-severity:start -->
+<svg class="sevchart" viewBox="0 0 640 196" width="100%" style="height:auto" role="img" aria-label="The 18 rules in the pack by severity: critical 6, high 7, medium 5, low 0, informational 0">
+<text x="0" y="32" class="sevchart-label">critical</text>
+<rect x="96" y="12" width="430" height="30" rx="2" fill="#1b2029"/>
+<rect x="96" y="12" width="368.6" height="30" rx="2" fill="#ff4d4f"/>
+<text x="540" y="32" class="sevchart-value">6</text>
+<text x="0" y="68" class="sevchart-label">high</text>
+<rect x="96" y="48" width="430" height="30" rx="2" fill="#1b2029"/>
+<rect x="96" y="48" width="430.0" height="30" rx="2" fill="#ff8a3d"/>
+<text x="540" y="68" class="sevchart-value">7</text>
+<text x="0" y="104" class="sevchart-label">medium</text>
+<rect x="96" y="84" width="430" height="30" rx="2" fill="#1b2029"/>
+<rect x="96" y="84" width="307.1" height="30" rx="2" fill="#d9a257"/>
+<text x="540" y="104" class="sevchart-value">5</text>
+<text x="0" y="140" class="sevchart-label">low</text>
+<rect x="96" y="120" width="430" height="30" rx="2" fill="#1b2029"/>
+<text x="540" y="140" class="sevchart-value">0</text>
+<text x="0" y="176" class="sevchart-label">informational</text>
+<rect x="96" y="156" width="430" height="30" rx="2" fill="#1b2029"/>
+<text x="540" y="176" class="sevchart-value">0</text>
+</svg>
+<!-- chart:rule-severity:end -->
+    </figure>
 
     <h3>What the sample scan found</h3>
     <div class="table-wrap">
