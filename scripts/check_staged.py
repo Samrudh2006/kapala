@@ -204,10 +204,18 @@ def main(argv: list[str] | None = None) -> int:
             continue
         head = at_head(path)
         working = blob(path)
+        index_entry = git("ls-files", "-s", "--", path).split()
+        index_blob = index_entry[1] if len(index_entry) >= 2 else None
         if head is None:
             # A new file has no HEAD blob to differ from; it is either staged or it is not.
             if not staged(path):
                 problems.append("%s is new and not staged" % path)
+            elif index_blob and working != index_blob:
+                # Staged, then edited again before the commit. The index carries the older
+                # bytes, so the commit would ship a version the working tree no longer holds.
+                problems.append(
+                    "%s is staged with %s but the working tree now holds %s: stage it again"
+                    % (path, index_blob[:12], working[:12]))
             continue
         elif working == head:
             # A chmod keeps the blob identical, so a mode-only change is invisible to a hash
@@ -227,6 +235,10 @@ def main(argv: list[str] | None = None) -> int:
             continue
         if not staged(path):
             problems.append("%s differs from HEAD but is not staged" % path)
+        elif index_blob and working != index_blob:
+            problems.append(
+                "%s is staged with %s but the working tree now holds %s: stage it again"
+                % (path, index_blob[:12], working[:12]))
 
     if problems:
         for problem in problems:
