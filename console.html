@@ -110,7 +110,10 @@
   "use strict";
   var sources = [
     "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js",
-    "https://fastly.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"
+    "https://fastly.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js",
+    // A third edge, on a different provider: a CI runner that could not reach
+    // either jsdelivr host failed the arrival test with "the engine did not load".
+    "https://unpkg.com/pyodide@0.26.4/pyodide.js"
   ];
   var integrity = "sha384-i3R37b3tF+HWudsUf1VSEOY2YxwSNMqY8DQa9Z0O3xh+NkJ9o+yjcGyIi5huj+nB";
   var index = 0;
@@ -206,12 +209,21 @@
       ruleTotal = bundle.count;
       statusEl.textContent = "engine ready - " + bundle.count + " rules loaded";
       statusEl.className = "status ready";
+      // A durable signal, because the status text is replaced by the result the
+      // moment a scan runs: a test that watches the text cannot tell "the engine
+      // never loaded" from "the scan finished".
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.dataset.engine = "ready";
+      }
       runBtn.disabled = false;
       copyBtn.disabled = false;
       out.textContent = "ready. press Run the scan.";
     } catch (err) {
       statusEl.textContent = "the engine did not load: " + err.message;
       statusEl.className = "status failed";
+      if (typeof document !== "undefined" && document.documentElement) {
+        document.documentElement.dataset.engine = "failed";
+      }
       out.textContent = String(err && err.stack || err);
     }
   }

@@ -49,8 +49,13 @@ const check = (ok, message) => {
 const httpPort = await freePort();
 const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
 const debugPort = await freePort();
+// KAPALA_BLOCK_ENGINE=1 reproduces the CI runner that cannot reach the CDN the
+// Python runtime comes from, so the failure message can be read rather than guessed.
+const extraArgs = process.env.KAPALA_BLOCK_ENGINE
+  ? ["--host-resolver-rules=MAP cdn.jsdelivr.net 127.0.0.1, MAP fastly.jsdelivr.net 127.0.0.1"]
+  : [];
 const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=" + debugPort, "--no-sandbox",
-  "--disable-gpu", "--disable-dev-shm-usage", "--window-size=1280,900", "about:blank"], { stdio: "ignore" });
+  "--disable-gpu", "--disable-dev-shm-usage", "--window-size=1280,900", ...extraArgs, "about:blank"], { stdio: "ignore" });
 
 let wsUrl = null;
 for (let i = 0; i < 80; i++) {
@@ -109,10 +114,31 @@ async function waitFor(expression, pattern, deadlineMs = 120000) {
 }
 
 const OUT = "(document.getElementById('out')||{}).textContent||''";
+const STATUS = "(document.getElementById('status')||{}).textContent||''";
+
+/* The engine is a 10 MB Python runtime from a CDN. A cold runner can fail to
+   fetch it, and that is a different failure from a scan that produced nothing:
+   say which one happened, and what the page said while it waited. */
+const ENGINE = "document.documentElement.dataset.engine || ''";
+const ENGINE_DEADLINE = Number(process.env.KAPALA_ENGINE_DEADLINE_MS || 180000);
+async function engineReady() {
+  const state = await waitFor(ENGINE, /ready|failed/, ENGINE_DEADLINE);
+  if (state === "ready") return state;
+  const status = await evaluate(STATUS).catch(() => "");
+  const hint = await evaluate("(document.getElementById('hint')||{}).textContent||''").catch(() => "");
+  throw new Error("the engine never became ready after " + Math.round(ENGINE_DEADLINE / 1000) + "s: data-engine=" +
+    JSON.stringify(state || "(unset)") + ", the page says " + JSON.stringify(status || "(nothing)") +
+    (hint ? ", hint " + JSON.stringify(hint) : "") +
+    ". The Python runtime is a ~10 MB download from a CDN, so this is the engine failing to load, not the scan producing nothing.");
+}
 
 try {
   await navigate(base + "console.html?run=1&trace=examples/sample-trace.jsonl");
+  const engine = await engineReady();
   const sample = await waitFor(OUT, /7 findings/);
+  if (!/7 findings/.test(sample)) {
+    console.log("      the engine reported: " + engine);
+  }
   check(/7 findings/.test(sample), "cold load of the entry URL scanned with no press: " +
     ((sample.match(/^\d+ events in .*$/m) || [sample.slice(-90)])[0]));
   const hint = await evaluate("(document.getElementById('hint')||{}).textContent||''");
