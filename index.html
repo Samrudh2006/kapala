@@ -131,7 +131,7 @@
       <a href="./console.html?run=1&trace=examples/sample-trace.jsonl"><b>Open the console</b></a>: the engine runs in the tab on Pyodide, and the link
       names the file it will scan, <code>examples/sample-trace.jsonl</code>, and scans it as soon as it loads, so it lands on the seven findings rather than on a
       button. From there, run the three sample traces (a benign run, and the blind spot), open your own <code>.jsonl</code> file, or paste a trace, then
-      filter by severity and copy the result as JSON. No install, no account, no key. To run it on your own machine
+      filter by severity and copy the result as JSON. No install, no account, no key. The runtime is fetched on first load, so the console needs the network once; offline it does not start. To run it on your own machine
       instead, two commands:
     </p>
     <div class="cmd-block">
