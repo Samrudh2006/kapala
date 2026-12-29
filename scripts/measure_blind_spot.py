@@ -32,6 +32,8 @@ OUT = os.path.join(ROOT, "results", "blind-spot.json")
 PAGE = os.path.join(ROOT, "index.html")
 START = "<!-- chart:blind-spot:start -->"
 END = "<!-- chart:blind-spot:end -->"
+TEXT_START = "<!-- chart:blind-spot-text:start -->"
+TEXT_END = "<!-- chart:blind-spot-text:end -->"
 
 ONE_CALL_NAMED = [
     {"ts": "2026-12-28T11:00:00Z", "agent": "one", "type": "message", "role": "user",
@@ -110,6 +112,16 @@ def chart(values: list[int]) -> str:
     return "\n".join(parts)
 
 
+def text_fallback(cases: list[dict]) -> str:
+    """The same counts as lines of text, for a phone: the drawing's 12px labels
+    render at about 6px at 390, which is a shape rather than a sentence."""
+    rows = "".join(
+        '<li><span class="chart-text-label">%s</span><span class="chart-text-value">%d</span></li>'
+        % (c["case"], c["findings"]) for c in cases
+    )
+    return '<ul class="chart-text" aria-label="Findings on the same act, three ways">%s</ul>' % rows
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -136,14 +148,28 @@ def main() -> int:
                   "pass" % START, file=sys.stderr)
             return 1
         block = page.split(START, 1)[1].split(END, 1)[0]
-        shown = [int(n) for n in __import__("re").findall(r'class="blindspot-value">(\d+)<', block)]
+        shown = [int(n) for n in re.findall(r'class="blindspot-value">(\d+)<', block)]
         want = [c["findings"] for c in fresh["cases"]]
+        if TEXT_START not in page or TEXT_END not in page:
+            print("BLIND SPOT: index.html has no %s block, so a phone has no readable "
+                  "fallback - this is not a pass" % TEXT_START, file=sys.stderr)
+            return 1
+        text_block = page.split(TEXT_START, 1)[1].split(TEXT_END, 1)[0]
+        text_lines = re.findall(r'class="chart-text-value">(\d+)<', text_block)
+        if len(text_lines) != len(want):
+            print("BLIND SPOT: the drawing has %d row(s) and the text fallback has %d line(s)"
+                  % (len(want), len(text_lines)), file=sys.stderr)
+            return 1
+        if [int(n) for n in text_lines] != want:
+            print("BLIND SPOT: the text fallback shows %s but the tool reports %s"
+                  % (text_lines, want), file=sys.stderr)
+            return 1
         if shown != want:
             print("BLIND SPOT: the page draws %s but the tool reports %s" % (shown, want),
                   file=sys.stderr)
             return 1
-        print("blind spot: %d case(s) re-measured, %d number(s) on the page match, 0 stale"
-              % (len(fresh["cases"]), len(want)))
+        print("blind spot: %d case(s) re-measured, %d number(s) on the page and %d line(s) of "
+              "text fallback match, 0 stale" % (len(fresh["cases"]), len(want), len(text_lines)))
         return 0
     with open(OUT, "w", encoding="utf-8") as fh:
         json.dump(fresh, fh, indent=2)
@@ -153,6 +179,10 @@ def main() -> int:
     if START in page and END in page:
         new = START + "\n" + chart([c["findings"] for c in fresh["cases"]]) + "\n" + END
         page = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: new, page, flags=re.S)
+    if TEXT_START in page and TEXT_END in page:
+        new_text = TEXT_START + "\n" + text_fallback(fresh["cases"]) + "\n" + TEXT_END
+        page = re.sub(re.escape(TEXT_START) + r".*?" + re.escape(TEXT_END),
+                      lambda _: new_text, page, flags=re.S)
         with open(PAGE, "w", encoding="utf-8") as fh:
             fh.write(page)
     print("blind spot measured: %s" % ", ".join("%s=%d" % (c["case"], c["findings"])

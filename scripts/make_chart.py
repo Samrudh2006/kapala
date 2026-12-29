@@ -27,6 +27,8 @@ PAGE = os.path.join(ROOT, "index.html")
 MEASURED = os.path.join(ROOT, "results", "measurement.json")
 START = "<!-- chart:rule-severity:start -->"
 END = "<!-- chart:rule-severity:end -->"
+TEXT_START = "<!-- chart:rule-severity-text:start -->"
+TEXT_END = "<!-- chart:rule-severity-text:end -->"
 
 ORDER = ["critical", "high", "medium", "low", "informational"]
 FILL = {
@@ -87,9 +89,31 @@ def norm(text: str) -> str:
     return "\n".join(line.strip() for line in text.strip().splitlines())
 
 
+def text_fallback() -> str:
+    """The same numbers as lines of text, for a phone.
+
+    At 390 the drawing renders about 340px wide from a 640-unit viewBox, so a 12px
+    label paints at 6.4px: it loads, it is not zero-sized, its numbers are right,
+    and it cannot be read. The lines below carry the same values at the size the
+    page uses for text.
+    """
+    sev, total = numbers()
+    rows = "".join(
+        '<li><span class="chart-text-label">%s</span><span class="chart-text-value">%d</span></li>'
+        % (key, sev[key]) for key in ORDER
+    )
+    return ('<ul class="chart-text" aria-label="The %d rules in the pack by severity">%s</ul>'
+            % (total, rows))
+
+
 def page() -> str:
     with open(PAGE, encoding="utf-8") as fh:
         return fh.read()
+
+
+def block_text(text: str) -> str | None:
+    match = re.search(re.escape(TEXT_START) + r"(.*?)" + re.escape(TEXT_END), text, re.S)
+    return match.group(1).strip() if match else None
 
 
 def block(text: str) -> str | None:
@@ -103,13 +127,33 @@ def main() -> int:
                     help="compare the page to the measured file instead of writing")
     args = ap.parse_args()
     want = svg()
+    text_want = text_fallback()
+    # A zero value draws no fill rect, so count the labelled rows rather than the
+    # rectangles: five severities must produce five lines, whatever the values are.
+    bars = len(re.findall(r'class="sevchart-value">', want))
+    lines = len(re.findall(r"<li>", text_want))
+    if bars != lines:
+        print("CHART: the drawing has %d bar(s) and the text fallback has %d line(s); they "
+              "describe different data" % (bars, lines), file=sys.stderr)
+        return 1
+
     text = page()
     have = block(text)
+    text_have = block_text(text)
     if have is None:
         print("CHART: index.html has no %s block, so the chart is not on the page - "
               "this is not a pass" % START, file=sys.stderr)
         return 1
+    if text_have is None:
+        print("CHART: index.html has no %s block, so a phone has no readable fallback - "
+              "this is not a pass" % TEXT_START, file=sys.stderr)
+        return 1
+
     if args.check:
+        if norm(text_have) != norm(text_want):
+            print("CHART: the text fallback does not match results/measurement.json",
+                  file=sys.stderr)
+            return 1
         # Compare by content, not by indentation: the block sits inside a section, so
         # whoever moves it re-indents it. Only the drawn values and structure matter.
         if norm(have) != norm(want):
@@ -119,18 +163,21 @@ def main() -> int:
                   % (got or "no counts", exp or "no counts"), file=sys.stderr)
             return 1
         sev, total = numbers()
-        print("rule severity chart: %d bar(s), %d number(s) checked against "
-              "results/measurement.json, 0 stale (total %d rules)"
-              % (len(ORDER), len(ORDER) + 1, total))
+        print("rule severity chart: %d bar(s), %d line(s) of text fallback, %d number(s) checked "
+              "against results/measurement.json, 0 stale (total %d rules)"
+              % (bars, lines, len(ORDER) + 1, total))
         return 0
-    new = START + "\n" + want + "\n" + END
-    out = re.sub(re.escape(START) + r".*?" + re.escape(END), lambda _: new, text, flags=re.S)
+
+    out = re.sub(re.escape(START) + r".*?" + re.escape(END),
+                 lambda _: START + "\n" + want + "\n" + END, text, flags=re.S)
+    out = re.sub(re.escape(TEXT_START) + r".*?" + re.escape(TEXT_END),
+                 lambda _: TEXT_START + "\n" + text_want + "\n" + TEXT_END, out, flags=re.S)
     if out == text:
         print("chart already current")
         return 0
     with open(PAGE, "w", encoding="utf-8") as fh:
         fh.write(out)
-    print("chart rewritten from results/measurement.json")
+    print("chart and text fallback rewritten from results/measurement.json")
     return 0
 
 

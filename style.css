@@ -427,3 +427,19 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
 .blindspot { display: block; }
 .blindspot-label { fill: #9aa4b2; font: 12px/1 var(--mono, monospace); }
 .blindspot-value { fill: #e7e9ec; font: 600 12px/1 var(--mono, monospace); }
+
+/* A drawing rendered from a 620-unit viewBox at 340px paints its 12px labels at
+   about 6.6px: legible as a shape, not as text. Below 700px the drawings are
+   hidden and the same numbers are shown as lines, at the size the page uses for
+   text. The fallback is generated from the same file as the drawing, so the two
+   cannot drift. */
+.chart-text { display: none; }
+@media (max-width: 700px) {
+  .sevchart, .blindspot { display: none; }
+  .chart-text { display: block; margin: 0; padding: 0; list-style: none; }
+  .chart-text li { display: flex; justify-content: space-between; gap: 12px;
+    padding: 7px 0; border-bottom: 1px solid var(--line); font-size: 14px; }
+  .chart-text li:last-child { border-bottom: none; }
+  .chart-text-label { color: var(--fg); }
+  .chart-text-value { color: var(--fg); font-family: var(--mono, monospace); font-weight: 600; }
+}
