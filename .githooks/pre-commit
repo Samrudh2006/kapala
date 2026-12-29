@@ -1,8 +1,19 @@
 #!/bin/sh
-# A commit that git will silently not stage: after a sandbox restart a restored file
-# keeps an older mtime, so `git add` skips it and `git status` calls the tree clean.
-# The list is passed explicitly because --intends-all reads `git diff --name-only`,
-# which is empty here - everything is already staged - and would examine nothing.
+# Two checks before a commit lands.
 #
-# Install with: git config core.hooksPath .githooks
-exec python3 "$(git rev-parse --show-toplevel)/scripts/check_staged.py" --intends-all
+# This hook cannot fire in a sandbox that disables hooks: the environment sets
+# GIT_CONFIG_PARAMETERS with core.hookspath=/dev/null on every git call, so no hook
+# in this repository runs there. That is not a reason to delete the file - a real
+# clone installs it with `git config core.hooksPath .githooks`. Where it cannot run,
+# the read-back guards (check_commit_identity.py and check_staged.py, both run by
+# check.py and by CI) are the checks, and they look at the tree after the fact.
+#
+# 1. the commit is his.
+# 2. every file the commit would carry is actually staged: after a sandbox restart a
+#    restored file keeps an older mtime, so `git add` skips it, `git status` calls the
+#    tree clean, and the commit ships without the edit.
+#
+# Both are plain calls, not `exec`: an `exec` here replaces the shell and everything
+# after it never runs. This hook used `exec` and ran only the staging check.
+python3 "$(git rev-parse --show-toplevel)/scripts/check_commit_identity.py" --staged-identity || exit 1
+python3 "$(git rev-parse --show-toplevel)/scripts/check_staged.py" --intends-all || exit 1
