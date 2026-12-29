@@ -1,9 +1,10 @@
 {
   "files": {
+    "art/scan-output-390.png": "17f2373b28f65d3e11ac580a2cc333d3e749d1c05b36c1db599c273eea05ac58",
     "art/scan-output.png": "5efcffb60da9d1e5dc0bbdc77b1dc51942461fa440691b1b9d62b24970491df2",
-    "index.html": "ac669b1f3e06650cb1b0d69c5ed0e5981ccea8c12289b78c4f34ed402ed0f715",
+    "index.html": "61c8544e26b6ed301cdb4a0d4fe73d58cd55543f58a915ed4276f69293578747",
     "style.css": "53f5a43f230b0fa1dce534dc733de69de2e8711e59d2903fe3453164bcf9c1ea"
   },
-  "page_hash": "f868082c2e96d58d32445f6796c5ec055bb2b64ad4583c5ed0f075131de02fcc",
+  "page_hash": "1444752ee33b888aeba31c3a87e0098ab01bec0395c8667c8e74f9354103683d",
   "schema": 1
 }

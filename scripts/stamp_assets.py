@@ -30,7 +30,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Assets a page asks for with href/src.
-LINKED = ("style.css", "art/scan-output.png")
+LINKED = ("style.css", "art/scan-output.png", "art/scan-output-390.png")
 # Assets console.html fetches by URL and writes into the Python filesystem.
 FETCHED = (
     "kapala.py",
@@ -41,6 +41,9 @@ FETCHED = (
 )
 
 STAMP = re.compile(r'(?P<pre>(?:href|src)=")(?P<path>[^"?#]+)(?:\?v=[0-9a-f]+)?(?P<post>")')
+# A <source srcset> is an asset URL too, and a phone-only capture with no version token
+# is exactly the file a cache would serve stale. The descriptor is optional here.
+STAMP_SRCSET = re.compile(r'(?P<pre>srcset=")(?P<path>[^"?#\s]+)(?:\?v=[0-9a-f]+)?(?P<post>")')
 STAMPS_MAP = re.compile(r"(var STAMPS = \{)(?P<body>.*?)(\n  \};)", re.S)
 
 
@@ -56,7 +59,8 @@ def stamp_links(text: str) -> str:
             return match.group(0)
         return "%s%s?v=%s%s" % (match.group("pre"), match.group("path"), digest(rel), match.group("post"))
 
-    return STAMP.sub(replace, text)
+    text = STAMP.sub(replace, text)
+    return STAMP_SRCSET.sub(replace, text)
 
 
 def stamp_map(text: str) -> str:

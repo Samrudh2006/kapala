@@ -47,7 +47,7 @@ def local_assets() -> list[str]:
     with open(os.path.join(ROOT, PAGE), encoding="utf-8") as fh:
         text = fh.read()
     found: list[str] = []
-    for match in re.finditer(r'(?:href|src)="([^"]+)"', text):
+    for match in re.finditer(r'(?:href|src|srcset)="([^"]+)"', text):
         url = html.unescape(match.group(1)).split("?")[0].split("#")[0]
         if not url or url.startswith(("http://", "https://", "mailto:", "//", "data:")):
             continue
