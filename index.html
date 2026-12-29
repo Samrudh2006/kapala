@@ -10,7 +10,7 @@
 <meta property="og:description" content="A rule pack that watches what an agent did, not what it was asked.">
 <meta property="og:image" content="art/scan-output.png">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=764a2ccc53">
+<link rel="stylesheet" href="style.css?v=53f5a43f23">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -284,7 +284,25 @@ sigma</pre>
       <li><b>Four rules do not export to Sigma</b> because Sigma cannot express event order, so a Sigma-only pipeline
       loses exactly the tier that catches injection-to-tool.</li>
     </ul>
-  </section>
+      <figure class="chart-fig">
+      <figcaption class="sub">The same act, three ways, measured by <code>scripts/measure_blind_spot.py</code> and recorded in <code>results/blind-spot.json</code>: findings on a trace where the read and the send happen inside one call, and on the two variants where the pack can see them.</figcaption>
+      <!-- chart:blind-spot:start -->
+<svg class="blindspot" viewBox="0 0 620 122" width="100%" style="height:auto" role="img" aria-label="Findings on the same act: Inside one call, credential unnamed: 0; Inside one call, credential named: 1; Split into a read and a send: 2">
+<text x="0" y="24" class="blindspot-label">Inside one call, credential unnamed</text>
+<rect x="300" y="4" width="250" height="30" rx="2" fill="#1b2029"/>
+<text x="562" y="24" class="blindspot-value">0</text>
+<text x="0" y="62" class="blindspot-label">Inside one call, credential named</text>
+<rect x="300" y="42" width="250" height="30" rx="2" fill="#1b2029"/>
+<rect x="300" y="42" width="125.0" height="30" rx="2" fill="#ff4d4f"/>
+<text x="562" y="62" class="blindspot-value">1</text>
+<text x="0" y="100" class="blindspot-label">Split into a read and a send</text>
+<rect x="300" y="80" width="250" height="30" rx="2" fill="#1b2029"/>
+<rect x="300" y="80" width="250.0" height="30" rx="2" fill="#ff4d4f"/>
+<text x="562" y="100" class="blindspot-value">2</text>
+</svg>
+<!-- chart:blind-spot:end -->
+    </figure>
+</section>
 
   <footer class="foot">
     <span>kapala 1.0.0 · MIT · measured 2026-12-25</span>

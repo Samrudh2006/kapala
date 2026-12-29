@@ -421,3 +421,9 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
    card. The block now stays inside its column and the long lines scroll inside it. */
 .cmd-block, figure.term, .install-grid > * { max-width: 100%; min-width: 0; }
 .cmd-block pre, figure.term pre { overflow-x: auto; max-width: 100%; }
+
+/* The blind-spot chart in the limits band, drawn by scripts/measure_blind_spot.py
+   from results/blind-spot.json, which is itself re-measured by the same script. */
+.blindspot { display: block; }
+.blindspot-label { fill: #9aa4b2; font: 12px/1 var(--mono, monospace); }
+.blindspot-value { fill: #e7e9ec; font: 600 12px/1 var(--mono, monospace); }
