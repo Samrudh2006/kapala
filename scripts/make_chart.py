@@ -21,6 +21,7 @@ import json
 import os
 import re
 import sys
+import atomic_io
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PAGE = os.path.join(ROOT, "index.html")
@@ -175,8 +176,7 @@ def main() -> int:
     if out == text:
         print("chart already current")
         return 0
-    with open(PAGE, "w", encoding="utf-8") as fh:
-        fh.write(out)
+    atomic_io.write_text(PAGE, out)
     print("chart and text fallback rewritten from results/measurement.json")
     return 0
 

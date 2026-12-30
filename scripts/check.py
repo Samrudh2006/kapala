@@ -144,6 +144,11 @@ def guards():
         # caught without a hook and without a commit to inspect.
         (os.path.join(ROOT, "scripts"),
          [python, os.path.join(ROOT, "scripts", "check_worktree_matches_index.py")]),
+        # A killed run must not leave a page that is a prefix of itself: it draws its header,
+        # loses its footer, and ships. The pages and the writers that produce them are checked
+        # together, because either half alone passes a tree that is already wrong.
+        (os.path.join(ROOT, "scripts"),
+         [python, os.path.join(ROOT, "scripts", "check_page_complete.py")]),
         (os.path.join(ROOT, "kapala.py"),
          [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         (os.path.join(ROOT, "tests"),

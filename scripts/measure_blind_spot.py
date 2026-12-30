@@ -25,6 +25,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import atomic_io
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 TOOL = os.path.join(ROOT, "kapala.py")
@@ -171,9 +172,7 @@ def main() -> int:
         print("blind spot: %d case(s) re-measured, %d number(s) on the page and %d line(s) of "
               "text fallback match, 0 stale" % (len(fresh["cases"]), len(want), len(text_lines)))
         return 0
-    with open(OUT, "w", encoding="utf-8") as fh:
-        json.dump(fresh, fh, indent=2)
-        fh.write("\n")
+    atomic_io.write_text(OUT, json.dumps(fresh, indent=2) + "\n")
     with open(PAGE, encoding="utf-8") as fh:
         page = fh.read()
     if START in page and END in page:
@@ -183,8 +182,7 @@ def main() -> int:
         new_text = TEXT_START + "\n" + text_fallback(fresh["cases"]) + "\n" + TEXT_END
         page = re.sub(re.escape(TEXT_START) + r".*?" + re.escape(TEXT_END),
                       lambda _: new_text, page, flags=re.S)
-        with open(PAGE, "w", encoding="utf-8") as fh:
-            fh.write(page)
+        atomic_io.write_text(PAGE, page)
     print("blind spot measured: %s" % ", ".join("%s=%d" % (c["case"], c["findings"])
                                                 for c in fresh["cases"]))
     return 0
