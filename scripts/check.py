@@ -135,6 +135,8 @@ def guards():
          [python, os.path.join(ROOT, "scripts", "check_claims.py")]),
         (os.path.join(ROOT, "scripts"),
          [python, os.path.join(ROOT, "scripts", "check_browser_teardown.py")]),
+        (os.path.join(ROOT, "scripts"),
+         [python, os.path.join(ROOT, "scripts", "check_no_generated_tracked.py")]),
         (os.path.join(ROOT, "kapala.py"),
          [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         (os.path.join(ROOT, "tests"),
