@@ -137,6 +137,13 @@ def guards():
          [python, os.path.join(ROOT, "scripts", "check_browser_teardown.py")]),
         (os.path.join(ROOT, "scripts"),
          [python, os.path.join(ROOT, "scripts", "check_no_generated_tracked.py")]),
+        # The staged-commit rule has two halves. check_staged.py runs from commit.py on every
+        # commit, which is the only path a commit takes here, and it is the half that can see
+        # an intent. This is the half that can run in CI: it hashes every tracked file and
+        # compares it with the blob the index holds, so a tree that disagrees with HEAD is
+        # caught without a hook and without a commit to inspect.
+        (os.path.join(ROOT, "scripts"),
+         [python, os.path.join(ROOT, "scripts", "check_worktree_matches_index.py")]),
         (os.path.join(ROOT, "kapala.py"),
          [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         (os.path.join(ROOT, "tests"),
