@@ -188,5 +188,5 @@ try {
   http.kill();
 }
 
-console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed");
+console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed on " + chromeVersion());
 process.exit(failures ? 1 : 0);

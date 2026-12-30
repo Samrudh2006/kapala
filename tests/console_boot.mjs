@@ -124,5 +124,5 @@ try {
   http.kill();
 }
 
-console.log(failures ? "\n" + failures + " loader checks failed" : "\nloader checks passed");
+console.log(failures ? "\n" + failures + " loader checks failed" : "\nloader checks passed on " + chromeVersion());
 process.exit(failures ? 1 : 0);

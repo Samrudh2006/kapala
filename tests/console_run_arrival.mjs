@@ -157,5 +157,5 @@ try {
   http.kill();
 }
 
-console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed");
+console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed on " + chromeVersion());
 process.exit(failures ? 1 : 0);
