@@ -24,7 +24,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome, stopProcessGroup, reapedSummary } from "./chrome.mjs";
 if (!CHROME) {
   console.log("SKIP: no Chrome on this machine, so the arrival run is unproven here");
   process.exit(0);
@@ -48,7 +48,7 @@ const check = (ok, message) => {
 
 console.log("chrome: " + chromeVersion());
 const httpPort = await freePort();
-const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore", detached: true });
 const debugPort = await freePort();
 // KAPALA_BLOCK_ENGINE=1 reproduces the CI runner that cannot reach the CDN the
 // Python runtime comes from, so the failure message can be read rather than guessed.
@@ -153,9 +153,9 @@ try {
   failures += 1;
 } finally {
   ws.close();
-  cleanupChrome(launched);
-  http.kill();
+  await cleanupChrome(launched);
+  await stopProcessGroup(http, "http server");
 }
 
-console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed on " + chromeVersion() + " (" + ciChromeNote() + ")");
+console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed on " + chromeVersion() + " (" + ciChromeNote() + "); " + reapedSummary() + ")");
 process.exit(failures ? 1 : 0);

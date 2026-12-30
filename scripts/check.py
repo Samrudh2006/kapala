@@ -29,6 +29,42 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 
 
+CHROME_PROFILE_PREFIX = "instinct-chrome-"
+
+
+def sweep_chrome_groups(verbose=True):
+    """Kill browser process groups a hard-killed harness left behind.
+
+    A harness reaps its own browser group on every path it can see, including an
+    exception. SIGKILL to the harness runs no code at all, so the browser survives as an
+    orphaned group; this finds those by the profile directory in their command line and
+    kills the group. Without it a timeouted run leaves a browser tree that makes the
+    next guard look slow or broken.
+    """
+    try:
+        listing = subprocess.run(["ps", "-eo", "pgid=,args="], capture_output=True,
+                                 text=True).stdout
+    except OSError:
+        return 0
+    groups = set()
+    for line in listing.splitlines():
+        if CHROME_PROFILE_PREFIX not in line:
+            continue
+        parts = line.split(None, 1)
+        if parts:
+            groups.add(parts[0])
+    killed = 0
+    for group in groups:
+        try:
+            os.killpg(int(group), 9)
+            killed += 1
+        except (OSError, ValueError):
+            continue
+    if killed and verbose:
+        print("swept %d browser group(s) left behind by an earlier run" % killed)
+    return killed
+
+
 def run(label, command, cwd=ROOT):
     print("\n== " + label + "\n   " + " ".join(command), flush=True)
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
@@ -123,6 +159,9 @@ def main():
             results.append((label, None))
             continue
         results.append((label, run(label, argv)))
+        if path.endswith(".mjs"):
+            # a hard-killed harness runs no code, so its browser group outlives it
+            sweep_chrome_groups()
 
     if not node:
         print("\n== console checks\n   SKIPPED: node is not installed, so the console is unproven here")

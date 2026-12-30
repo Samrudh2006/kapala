@@ -18,7 +18,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome, stopProcessGroup, reapedSummary } from "./chrome.mjs";
 const WIDTH = 390;
 const HEIGHT = 844;
 
@@ -42,7 +42,7 @@ function freePort() {
 console.log("chrome: " + chromeVersion());
 const httpPort = await freePort();
 const debugPort = await freePort();
-const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore", detached: true });
 const launched = launchChrome(debugPort, [
   "--no-sandbox",
   "--disable-gpu",
@@ -184,9 +184,9 @@ try {
   console.log("FAIL  " + error.message);
   failures += 1;
 } finally {
-  cleanupChrome(launched);
-  http.kill();
+  await cleanupChrome(launched);
+  await stopProcessGroup(http, "http server");
 }
 
-console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed on " + chromeVersion() + " (" + ciChromeNote() + ")");
+console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed on " + chromeVersion() + " (" + ciChromeNote() + "); " + reapedSummary() + ")");
 process.exit(failures ? 1 : 0);
