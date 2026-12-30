@@ -24,7 +24,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHROME = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
+import { CHROME, chromeVersion, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
 if (!CHROME) {
   console.log("SKIP: no Chrome on this machine, so the arrival run is unproven here");
   process.exit(0);
@@ -46,6 +46,7 @@ const check = (ok, message) => {
   else { console.log("FAIL  " + message); failures += 1; }
 };
 
+console.log("chrome: " + chromeVersion());
 const httpPort = await freePort();
 const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
 const debugPort = await freePort();
@@ -54,19 +55,9 @@ const debugPort = await freePort();
 const extraArgs = process.env.KAPALA_BLOCK_ENGINE
   ? ["--host-resolver-rules=MAP cdn.jsdelivr.net 127.0.0.1, MAP fastly.jsdelivr.net 127.0.0.1, MAP unpkg.com 127.0.0.1"]
   : [];
-const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=" + debugPort, "--no-sandbox",
-  "--disable-gpu", "--disable-dev-shm-usage", "--window-size=1280,900", ...extraArgs, "about:blank"], { stdio: "ignore" });
-
-let wsUrl = null;
-for (let i = 0; i < 80; i++) {
-  try {
-    const targets = await (await fetch("http://127.0.0.1:" + debugPort + "/json/list")).json();
-    const page = targets.find((t) => t.type === "page");
-    if (page) { wsUrl = page.webSocketDebuggerUrl; break; }
-  } catch (e) { /* not up yet */ }
-  await sleep(250);
-}
-
+const launched = launchChrome(debugPort, ["--no-sandbox", "--disable-gpu",
+  "--disable-dev-shm-usage", "--window-size=1280,900", ...extraArgs]);
+const wsUrl = await waitForPageTarget(debugPort, launched);
 const ws = new WebSocket(wsUrl);
 let nextId = 1;
 const pending = new Map();
@@ -162,7 +153,7 @@ try {
   failures += 1;
 } finally {
   ws.close();
-  chrome.kill();
+  cleanupChrome(launched);
   http.kill();
 }
 

@@ -14,10 +14,9 @@ import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { CHROME, chromeVersion, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHROME = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
-
 if (!CHROME) {
   console.log("SKIP: no Chrome on this machine, so the runtime loader is unproven here");
   process.exit(0);
@@ -52,25 +51,13 @@ const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", 
 
 async function session({ blockPrimary }) {
   const debugPort = await freePort();
-  const chrome = spawn(CHROME, [
-    "--headless=new",
-    "--remote-debugging-port=" + debugPort,
+  const launched = launchChrome(debugPort, [
     "--no-sandbox",
     "--disable-gpu",
     "--disable-dev-shm-usage",
     "--window-size=1280,900",
-    "about:blank",
-  ], { stdio: "ignore" });
-
-  let wsUrl = null;
-  for (let i = 0; i < 80; i++) {
-    try {
-      const targets = await (await fetch("http://127.0.0.1:" + debugPort + "/json/list")).json();
-      const page = targets.find((t) => t.type === "page");
-      if (page) { wsUrl = page.webSocketDebuggerUrl; break; }
-    } catch (e) { /* not up yet */ }
-    await sleep(250);
-  }
+  ]);
+  const wsUrl = await waitForPageTarget(debugPort, launched, { sleep });
   const ws = new WebSocket(wsUrl);
   let nextId = 1;
   const pending = new Map();
@@ -110,10 +97,11 @@ async function session({ blockPrimary }) {
     ".map(s => ({src: s.src.split('/')[2], integrity: (s.integrity||'').slice(0, 7), crossorigin: s.crossOrigin})))"
   ));
   ws.close();
-  chrome.kill();
+  cleanupChrome(launched);
   return { status, tags };
 }
 
+console.log("chrome: " + chromeVersion());
 try {
   const normal = await session({ blockPrimary: false });
   check(/engine ready/.test(normal.status), "the engine boots from the first edge: " + normal.status);
