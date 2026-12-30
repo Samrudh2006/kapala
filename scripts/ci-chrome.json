@@ -1,0 +1,9 @@
+{
+  "repo": "Samrudh2006/kapala",
+  "run_id": 52648116226,
+  "job": "check (3.8, ubuntu-22.04)",
+  "version": "Google Chrome 159.0.8154.58",
+  "major": 159,
+  "observed_at": "2026-12-30",
+  "source": "the workflow step 'the browser these legs have' and the gate's own pass lines in that run; all three legs printed the same version"
+}

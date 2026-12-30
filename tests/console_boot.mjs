@@ -14,7 +14,7 @@ import net from "node:net";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { CHROME, chromeVersion, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 if (!CHROME) {
@@ -124,5 +124,5 @@ try {
   http.kill();
 }
 
-console.log(failures ? "\n" + failures + " loader checks failed" : "\nloader checks passed on " + chromeVersion());
+console.log(failures ? "\n" + failures + " loader checks failed" : "\nloader checks passed on " + chromeVersion() + " (" + ciChromeNote() + ")");
 process.exit(failures ? 1 : 0);

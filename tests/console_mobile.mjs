@@ -18,7 +18,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-import { CHROME, chromeVersion, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
 const WIDTH = 390;
 const HEIGHT = 844;
 
@@ -188,5 +188,5 @@ try {
   http.kill();
 }
 
-console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed on " + chromeVersion());
+console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed on " + chromeVersion() + " (" + ciChromeNote() + ")");
 process.exit(failures ? 1 : 0);

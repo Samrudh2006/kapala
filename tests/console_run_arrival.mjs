@@ -24,7 +24,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-import { CHROME, chromeVersion, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome } from "./chrome.mjs";
 if (!CHROME) {
   console.log("SKIP: no Chrome on this machine, so the arrival run is unproven here");
   process.exit(0);
@@ -157,5 +157,5 @@ try {
   http.kill();
 }
 
-console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed on " + chromeVersion());
+console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed on " + chromeVersion() + " (" + ciChromeNote() + ")");
 process.exit(failures ? 1 : 0);
