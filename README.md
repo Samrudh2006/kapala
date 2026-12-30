@@ -160,6 +160,24 @@ write in flight, so:
   one has you hunting a missing file while the fault is a short object on disk.
 
 
+#### Which sha to quote
+
+Three identities answer three different questions, and none of them answers another:
+
+- **what was committed** - the sha `scripts/commit.py` prints once the gate has passed.
+  It is local. A rebase or an amend rewrites it, and the rewritten one never leaves the
+  machine.
+- **what was pushed** - the sha the `git push` output prints
+  (`00aca5a..85e03a0  main -> main`). Quote this one in a report: it names a commit that
+  exists on the remote.
+- **what a visitor loads** - `build.json` on the live site, whose `page_hash` is compared
+  with the repository's `build.json` at HEAD. Not a commit at all: it is the deployed
+  artefact.
+
+A report quoting the local sha reads as verified when nothing was verified, which is
+worse than a report with no sha in it.
+
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Built by [Samrudh Dwivedula](https://github.com/Samrudh2006).
