@@ -122,6 +122,22 @@ this repository's runner is `scripts/check.py`, not `check_all.py`, so the impor
 exposes `guards()` - the list it executes - so the guard compares against the runner's
 own list rather than a copy of it that could drift.
 
+### Running a guard against a deliberate fault
+
+Every guard here has been watched failing before it was trusted, and the procedure
+matters as much as the proof:
+
+    git add -A                     # stage the change you are about to prove
+    cp <file> /tmp/keep            # keep the file the probe will touch
+    # ... make the fault, run the guard, read the exit code ...
+    git reset --soft HEAD~1        # --soft, never --hard
+    diff /tmp/keep <file>          # confirm the reset did not eat the edit
+
+`git reset --hard HEAD~1` also discards uncommitted work, which during a probe is
+usually the very edit being proved: it once deleted the readback it was there to
+test, and the check had to be written again from scratch. `--soft` plus a diff costs
+one command and loses nothing.
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Built by [Samrudh Dwivedula](https://github.com/Samrudh2006).
