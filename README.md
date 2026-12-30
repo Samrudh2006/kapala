@@ -138,10 +138,26 @@ usually the very edit being proved: it once deleted the readback it was there to
 test, and the check had to be written again from scratch. `--soft` plus a diff costs
 one command and loses nothing.
 
-Do not use `git stash` in this sandbox. Two of three object-corruption reports
-tonight came from a `stash pop` interrupted by the environment pausing, and a stash
-only saves a copy you could have made anyway: `cp file /tmp/keep` before touching the
-index costs nothing and cannot corrupt an object.
+#### Git in this sandbox
+
+Object corruption here has one shape: a write in flight when the environment pauses
+the sandbox mid-command. Stash and rebase are not cursed, they are two ways to have a
+write in flight, so:
+
+- do not `git stash`; `cp file /tmp/keep` before touching the index costs nothing and
+  cannot corrupt an object;
+- after a corruption, re-fetch origin so the object is rewritten, then require
+  `git fsck --connectivity-only` to exit 0 with **no missing or corrupt object** in
+  its output. Dangling commits and blobs are normal after an amend or a reset and are
+  not damage. Do not prune them for tidiness - a prune is irreversible;
+- check for leftover state before believing the next command failed for its own
+  reasons. A clean tree, "your branch and origin/main have diverged", and no "rebase
+  in progress" line means a stale `.git/rebase-merge` directory, not a conflict;
+  removing that directory cannot lose work, and reaching for something destructive
+  because it looked like a conflict can;
+- if a check can fail because an object will not inflate, it should say that rather
+  than "does not resolve": the two faults send you to different places, and the wrong
+  one has you hunting a missing file while the fault is a short object on disk.
 
 
 ## Licence
