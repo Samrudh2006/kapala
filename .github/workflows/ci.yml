@@ -38,5 +38,10 @@ jobs:
         with:
           node-version: "22"
 
+      # Which browser each leg has, in the log. A browser check that passes or fails
+      # on one leg only cannot be read afterwards without this line.
+      - name: the browser these legs have, so a pass names it
+        run: |
+          google-chrome --version || google-chrome-stable --version || chromium --version
       - name: rule pack, engine, results, page and console
         run: python scripts/check.py
