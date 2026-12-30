@@ -10,6 +10,11 @@ HEAD and compare.
 
     python3 scripts/render_figures.py            # write results/figures.json
     python3 scripts/render_figures.py --check    # fail when a value disagrees
+
+A figure that looks bare on a citing page is a pin question before it is a missing record.
+A page that reads this file at a commit pinned before the file existed cannot see it, and
+nothing published here changes that: check the pin first, then the record. The last pin this
+repository saw was 2026-12-28, one day before results/figures.json was added.
 """
 
 from __future__ import annotations
