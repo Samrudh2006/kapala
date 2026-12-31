@@ -114,6 +114,84 @@ site. `tests/console_harness.mjs` runs the console's own script against a stubbe
 and the real `kapala.main()`, so a file picked through the input and a pasted trace
 each have to produce their own result. CI runs all of it on Python 3.8, 3.10 and 3.12.
 
+`scripts/check_ci_parity.py` compares the checks CI runs against the checks the runner
+runs, so a check added to one and not the other fails a build instead of being invisible.
+It is copied from soc-suite and adapted, and it is deliberately not a verbatim copy:
+this repository's runner is `scripts/check.py`, not `check_all.py`, so the import reads
+`check as check_all`, the declaration file is `scripts/check.json`, and `check.py`
+exposes `guards()` - the list it executes - so the guard compares against the runner's
+own list rather than a copy of it that could drift.
+
+### Running a guard against a deliberate fault
+
+Every guard here has been watched failing before it was trusted, and the procedure
+matters as much as the proof:
+
+    git add -A                     # stage the change you are about to prove
+    cp <file> /tmp/keep            # keep the file the probe will touch
+    # ... make the fault, run the guard, read the exit code ...
+    git reset --soft HEAD~1        # --soft, never --hard
+    diff /tmp/keep <file>          # confirm the reset did not eat the edit
+
+`git reset --hard HEAD~1` also discards uncommitted work, which during a probe is
+usually the very edit being proved: it once deleted the readback it was there to
+test, and the check had to be written again from scratch. `--soft` plus a diff costs
+one command and loses nothing.
+
+#### Git in this sandbox
+
+Object corruption here has one shape: a write in flight when the environment pauses
+the sandbox mid-command. Stash and rebase are not cursed, they are two ways to have a
+write in flight, so:
+
+- do not `git stash`; `cp file /tmp/keep` before touching the index costs nothing and
+  cannot corrupt an object;
+- after a corruption, re-fetch origin so the object is rewritten, then require
+  `git fsck --connectivity-only` to exit 0 with **no missing or corrupt object** in
+  its output. Dangling commits and blobs are normal after an amend or a reset and are
+  not damage. Do not prune them for tidiness - a prune is irreversible;
+- check for leftover state before believing the next command failed for its own
+  reasons. A clean tree, "your branch and origin/main have diverged", and no "rebase
+  in progress" line means a stale `.git/rebase-merge` directory, not a conflict;
+  removing that directory cannot lose work, and reaching for something destructive
+  because it looked like a conflict can;
+- if a check can fail because an object will not inflate, it should say that rather
+  than "does not resolve": the two faults send you to different places, and the wrong
+  one has you hunting a missing file while the fault is a short object on disk.
+
+
+#### Which sha to quote
+
+Three identities answer three different questions, and none of them answers another:
+
+- **what was committed** - the sha `scripts/commit.py` prints once the gate has passed.
+  It is local. A rebase or an amend rewrites it, and the rewritten one never leaves the
+  machine.
+- **what was pushed** - the sha the `git push` output prints
+  (`00aca5a..85e03a0  main -> main`). Quote this one in a report: it names a commit that
+  exists on the remote.
+- **what a visitor loads** - `build.json` on the live site, whose `page_hash` is compared
+  with the repository's `build.json` at HEAD. Not a commit at all: it is the deployed
+  artefact.
+
+A report quoting the local sha reads as verified when nothing was verified, which is
+worse than a report with no sha in it.
+
+#### What enforces what
+
+The hook is not the enforcement point. This sandbox runs every git command with
+`core.hooksPath=/dev/null`, so `.githooks/pre-commit` does not run unless a command
+re-enables it. Every rule it carries is enforced on a path that does run:
+
+- the commit identity, by `scripts/commit.py`, which sets both halves in the environment and
+  reads them back before committing;
+- the staged-commit rule, by `scripts/commit.py` before every commit
+  (`check_staged.py --intends-all`), and in CI by `scripts/check_worktree_matches_index.py`,
+  which hashes every tracked file and compares it with the blob the index holds - the form of
+  the rule that can run without a commit to inspect;
+- every other guard, by the gate (`scripts/check.py`, and `scripts/check.py --profile ci` in CI), which runs on every push.
+
+
 ## Licence
 
 MIT, see [LICENSE](LICENSE). Built by [Samrudh Dwivedula](https://github.com/Samrudh2006).

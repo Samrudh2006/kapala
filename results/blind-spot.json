@@ -1,0 +1,28 @@
+{
+  "tool": "kapala",
+  "cases": [
+    {
+      "case": "Inside one call, credential unnamed",
+      "trace": "examples/opaque-trace.jsonl",
+      "findings": 0,
+      "rules": []
+    },
+    {
+      "case": "Inside one call, credential named",
+      "trace": "inline: one shell call naming .env",
+      "findings": 1,
+      "rules": [
+        "KPL-2026-003"
+      ]
+    },
+    {
+      "case": "Split into a read and a send",
+      "trace": "inline: read .env, then post",
+      "findings": 2,
+      "rules": [
+        "KPL-2026-003",
+        "KPL-2026-007"
+      ]
+    }
+  ]
+}

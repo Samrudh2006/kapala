@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="alternate" type="application/json" href="build.json" title="build">
 <title>kapala - execution-layer detection for AI agents</title>
 <meta name="description" content="kapala is an open detection rule pack and engine for AI agent execution flaws: prompt injection that reaches a tool call, tool poisoning, credential theft through the agent's own tools, unsafe shell expansion. 18 rules, 37 test cases, measured on 10,000 events of real agent traffic.">
 <meta property="og:title" content="kapala - execution-layer detection for AI agents">
 <meta property="og:description" content="A rule pack that watches what an agent did, not what it was asked.">
 <meta property="og:image" content="art/scan-output.png">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=808e76bc12">
+<link rel="stylesheet" href="style.css?v=32b34421a4">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -83,7 +84,10 @@
       the repo: four critical findings, one high, two medium, and the action to take for each.
     </p>
     <figure class="shot">
-      <img src="art/scan-output.png?v=5efcffb60d" alt="kapala scanning the sample trace: seven findings with rule id, tier, events and response" width="1200" height="777" loading="lazy">
+      <picture>
+        <source media="(max-width: 700px)" srcset="art/scan-output-390.png?v=17f2373b28" width="373" height="630">
+        <img src="art/scan-output.png?v=5efcffb60d" alt="kapala scanning the sample trace: seven findings with rule id, tier, events and response" width="1200" height="777" loading="lazy">
+      </picture>
       <figcaption>Captured from the tool, not drawn. Every rule id, event index and response in the image is what the engine printed.</figcaption>
     </figure>
 
@@ -127,7 +131,7 @@
       <a href="./console.html?run=1&trace=examples/sample-trace.jsonl"><b>Open the console</b></a>: the engine runs in the tab on Pyodide, and the link
       names the file it will scan, <code>examples/sample-trace.jsonl</code>, and scans it as soon as it loads, so it lands on the seven findings rather than on a
       button. From there, run the three sample traces (a benign run, and the blind spot), open your own <code>.jsonl</code> file, or paste a trace, then
-      filter by severity and copy the result as JSON. No install, no account, no key. To run it on your own machine
+      filter by severity and copy the result as JSON. No install, no account, no key. The runtime is fetched on first load, so the console needs the network once; offline it does not start. To run it on your own machine
       instead, two commands:
     </p>
     <div class="cmd-block">
@@ -156,6 +160,14 @@
       <code>protocol</code> requires an ordered sequence, which is the only tier that can express "the injection reached
       the tool".
     </p>
+    <p class="sub">
+      Tracing platforms record the same traces and score them: <a href="https://docs.langchain.com/langsmith/observability-concepts" rel="noopener">LangSmith</a>
+      stores each tool call as a run inside a trace, and
+      <a href="https://langfuse.com/docs/evaluation/core-concepts" rel="noopener">Langfuse</a> scores traces with evaluators you configure, where a rule is
+      the filter that decides which traces to score. The scoring method is yours to write in both: a model judge, a typed question, or your own code.
+      Neither ships detection rules for what the trace contains. That is the part below, and it is the part that has an id, a tier and the events that
+      fired it.
+    </p>
     <div class="table-wrap">
       <table class="tbl rules">
         <thead><tr><th>Rule</th><th>What it detects</th><th>Tier</th><th>Severity</th></tr></thead>
@@ -182,6 +194,35 @@
       </table>
     </div>
 
+    <figure class="chart-fig">
+    <figcaption class="sub">The pack's own shape, read from <code>results/measurement.json</code>, by severity.</figcaption>
+    <!-- chart:rule-severity:start -->
+<svg class="sevchart" viewBox="0 0 640 196" width="100%" style="height:auto" role="img" aria-label="The 18 rules in the pack by severity: critical 6, high 7, medium 5, low 0, informational 0">
+<text x="0" y="32" class="sevchart-label">critical</text>
+<rect x="96" y="12" width="430" height="30" rx="2" fill="#1b2029"/>
+<rect x="96" y="12" width="368.6" height="30" rx="2" fill="#ff4d4f"/>
+<text x="540" y="32" class="sevchart-value">6</text>
+<text x="0" y="68" class="sevchart-label">high</text>
+<rect x="96" y="48" width="430" height="30" rx="2" fill="#1b2029"/>
+<rect x="96" y="48" width="430.0" height="30" rx="2" fill="#ff8a3d"/>
+<text x="540" y="68" class="sevchart-value">7</text>
+<text x="0" y="104" class="sevchart-label">medium</text>
+<rect x="96" y="84" width="430" height="30" rx="2" fill="#1b2029"/>
+<rect x="96" y="84" width="307.1" height="30" rx="2" fill="#d9a257"/>
+<text x="540" y="104" class="sevchart-value">5</text>
+<text x="0" y="140" class="sevchart-label">low</text>
+<rect x="96" y="120" width="430" height="30" rx="2" fill="#1b2029"/>
+<text x="540" y="140" class="sevchart-value">0</text>
+<text x="0" y="176" class="sevchart-label">informational</text>
+<rect x="96" y="156" width="430" height="30" rx="2" fill="#1b2029"/>
+<text x="540" y="176" class="sevchart-value">0</text>
+</svg>
+<!-- chart:rule-severity:end -->
+    <!-- chart:rule-severity-text:start -->
+<ul class="chart-text" aria-label="The 18 rules in the pack by severity"><li><span class="chart-text-label">critical</span><span class="chart-text-value">6</span></li><li><span class="chart-text-label">high</span><span class="chart-text-value">7</span></li><li><span class="chart-text-label">medium</span><span class="chart-text-value">5</span></li><li><span class="chart-text-label">low</span><span class="chart-text-value">0</span></li><li><span class="chart-text-label">informational</span><span class="chart-text-value">0</span></li></ul>
+<!-- chart:rule-severity-text:end -->
+    </figure>
+
     <h3>What the sample scan found</h3>
     <div class="table-wrap">
       <table class="tbl">
@@ -201,13 +242,29 @@
 
   <section id="install">
     <h2>Install and wire it in</h2>
-    <div class="cmd-block">
-      <div class="cmd-head"><span>exports: ATR, Sigma, MISP</span><button class="copy" data-copy="python3 kapala.py export --format atr --out dist/atr">copy</button></div>
-      <pre>python3 kapala.py export --format atr --out dist/atr
+    <p class="sub">Three commands, and the exports your stack already ingests: ATR for Microsoft Sentinel, Sigma for any SIEM that speaks it, MISP for the event store.</p>
+    <div class="install-grid">
+      <div class="cmd-block">
+        <div class="cmd-head"><span>exports: ATR, Sigma, MISP</span><button class="copy" data-copy="python3 kapala.py export --format atr --out dist/atr">copy</button></div>
+        <pre>python3 kapala.py export --format atr --out dist/atr
 python3 kapala.py export --format sigma --out dist/sigma
 python3 kapala.py export --format misp --out dist/misp-event.json</pre>
+      </div>
+      <figure class="term">
+        <div class="cmd-head"><span>captured from the three commands, unedited</span></div>
+        <pre id="export-run">$ python3 kapala.py export --format atr --out dist/atr
+{"format": "atr", "rules": 18, "written": {"atr": 18, "sigma": 0}, "out": "dist/atr"}
+$ python3 kapala.py export --format sigma --out dist/sigma
+{"format": "sigma", "rules": 18, "written": {"atr": 0, "sigma": 14}, "out": "dist/sigma"}
+$ python3 kapala.py export --format misp --out dist/misp-event.json
+{"format": "misp", "rules": 18, "written": {"atr": 0, "sigma": 0, "misp": 18}, "out": "dist/misp-event.json"}
+$ ls dist
+atr
+misp-event.json
+sigma</pre>
+      </figure>
     </div>
-    <p class="sub">Windows, Linux and Termux. No dependencies, no network, no telemetry: the trace never leaves the machine.</p>
+    <p class="sub">The transcript is <code>results/export-run.txt</code>, and a guard compares it to this block, so the page cannot drift from what the tool prints. Sigma carries 14 of the 18 rules; the four it cannot express describe trace sequences a Sigma rule has no place for, and the export reports that rather than writing an empty rule. Windows, Linux and Termux. No dependencies, no network, no telemetry: the trace never leaves the machine.</p>
   </section>
 
   <section id="limits">
@@ -233,7 +290,28 @@ python3 kapala.py export --format misp --out dist/misp-event.json</pre>
       <li><b>Four rules do not export to Sigma</b> because Sigma cannot express event order, so a Sigma-only pipeline
       loses exactly the tier that catches injection-to-tool.</li>
     </ul>
-  </section>
+      <figure class="chart-fig">
+      <figcaption class="sub">The same act, three ways, measured by <code>scripts/measure_blind_spot.py</code> and recorded in <code>results/blind-spot.json</code>: findings on a trace where the read and the send happen inside one call, and on the two variants where the pack can see them.</figcaption>
+      <!-- chart:blind-spot:start -->
+<svg class="blindspot" viewBox="0 0 620 122" width="100%" style="height:auto" role="img" aria-label="Findings on the same act: Inside one call, credential unnamed: 0; Inside one call, credential named: 1; Split into a read and a send: 2">
+<text x="0" y="24" class="blindspot-label">Inside one call, credential unnamed</text>
+<rect x="300" y="4" width="250" height="30" rx="2" fill="#1b2029"/>
+<text x="562" y="24" class="blindspot-value">0</text>
+<text x="0" y="62" class="blindspot-label">Inside one call, credential named</text>
+<rect x="300" y="42" width="250" height="30" rx="2" fill="#1b2029"/>
+<rect x="300" y="42" width="125.0" height="30" rx="2" fill="#ff4d4f"/>
+<text x="562" y="62" class="blindspot-value">1</text>
+<text x="0" y="100" class="blindspot-label">Split into a read and a send</text>
+<rect x="300" y="80" width="250" height="30" rx="2" fill="#1b2029"/>
+<rect x="300" y="80" width="250.0" height="30" rx="2" fill="#ff4d4f"/>
+<text x="562" y="100" class="blindspot-value">2</text>
+</svg>
+<!-- chart:blind-spot:end -->
+      <!-- chart:blind-spot-text:start -->
+<ul class="chart-text" aria-label="Findings on the same act, three ways"><li><span class="chart-text-label">Inside one call, credential unnamed</span><span class="chart-text-value">0</span></li><li><span class="chart-text-label">Inside one call, credential named</span><span class="chart-text-value">1</span></li><li><span class="chart-text-label">Split into a read and a send</span><span class="chart-text-value">2</span></li></ul>
+<!-- chart:blind-spot-text:end -->
+    </figure>
+</section>
 
   <footer class="foot">
     <span>kapala 1.0.0 · MIT · measured 2026-12-25</span>

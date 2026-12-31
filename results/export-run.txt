@@ -1,0 +1,10 @@
+$ python3 kapala.py export --format atr --out dist/atr
+{"format": "atr", "rules": 18, "written": {"atr": 18, "sigma": 0}, "out": "dist/atr"}
+$ python3 kapala.py export --format sigma --out dist/sigma
+{"format": "sigma", "rules": 18, "written": {"atr": 0, "sigma": 14}, "out": "dist/sigma"}
+$ python3 kapala.py export --format misp --out dist/misp-event.json
+{"format": "misp", "rules": 18, "written": {"atr": 0, "sigma": 0, "misp": 18}, "out": "dist/misp-event.json"}
+$ ls dist
+atr
+misp-event.json
+sigma

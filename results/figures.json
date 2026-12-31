@@ -1,0 +1,103 @@
+{
+ "_comment": "Every figure this tool publishes, with the file it lives in and the key inside it. A citation reads this file at HEAD; a commit is provenance, not the gate.",
+ "tool": "kapala",
+ "version": "1.0.0",
+ "measurement_generated": "2026-12-25T03:46:19Z",
+ "figures": [
+  {
+   "name": "Rules in the pack",
+   "value": "18",
+   "file": "results/measurement.json",
+   "keys": [
+    "rules.count"
+   ],
+   "note": "12 pattern, 4 protocol, 2 behavioral"
+  },
+  {
+   "name": "Rule test cases passing",
+   "value": "37/37",
+   "file": "results/measurement.json",
+   "keys": [
+    "selftest.passed",
+    "selftest.cases"
+   ],
+   "note": "one case per rule, plus the multi-event cases"
+  },
+  {
+   "name": "Findings on the sample trace",
+   "value": "7",
+   "file": "results/sample-scan.json",
+   "keys": [
+    "summary.findings"
+   ],
+   "note": "examples/sample-trace.jsonl, 4 critical, 1 high, 2 medium"
+  },
+  {
+   "name": "Events in the sample trace",
+   "value": "10",
+   "file": "results/sample-scan.json",
+   "keys": [
+    "summary.events"
+   ],
+   "note": "the example that ships in the repo"
+  },
+  {
+   "name": "Rules loaded by the console",
+   "value": "18",
+   "file": "results/sample-scan.json",
+   "keys": [
+    "summary.rules"
+   ],
+   "note": "the rule bundle the browser engine loads",
+   "hub_name": "Rules loaded"
+  },
+  {
+   "name": "Findings on unmodified real traffic",
+   "value": "0",
+   "file": "results/measurement.json",
+   "keys": [
+    "real_traffic.findings"
+   ],
+   "note": "one day of this workspace's agent activity; a count, not a rate"
+  },
+  {
+   "name": "Real events scanned",
+   "value": "10,000",
+   "file": "results/measurement.json",
+   "keys": [
+    "real_traffic.events"
+   ],
+   "note": "27 agent runs; the trace itself is not in the repository"
+  },
+  {
+   "name": "Planted violations found",
+   "value": "18/18",
+   "file": "results/measurement.json",
+   "keys": [
+    "planted.detected",
+    "planted.rules_planted"
+   ],
+   "note": "recall on planted cases, not precision on an attack corpus"
+  },
+  {
+   "name": "ATR exports that parse",
+   "value": "18/18",
+   "file": "results/measurement.json",
+   "keys": [
+    "interop.atr_parsed_ok",
+    "interop.atr_files"
+   ],
+   "note": "every rule exports"
+  },
+  {
+   "name": "Sigma exports that parse",
+   "value": "14/14",
+   "file": "results/measurement.json",
+   "keys": [
+    "interop.sigma_parsed_ok",
+    "interop.sigma_files"
+   ],
+   "note": "4 sequence rules are not exported: Sigma cannot express event order"
+  }
+ ]
+}

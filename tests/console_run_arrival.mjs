@@ -24,7 +24,7 @@ import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHROME = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome, stopProcessGroup, reapedSummary } from "./chrome.mjs";
 if (!CHROME) {
   console.log("SKIP: no Chrome on this machine, so the arrival run is unproven here");
   process.exit(0);
@@ -46,22 +46,18 @@ const check = (ok, message) => {
   else { console.log("FAIL  " + message); failures += 1; }
 };
 
+console.log("chrome: " + chromeVersion());
 const httpPort = await freePort();
-const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
+const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore", detached: true });
 const debugPort = await freePort();
-const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=" + debugPort, "--no-sandbox",
-  "--disable-gpu", "--disable-dev-shm-usage", "--window-size=1280,900", "about:blank"], { stdio: "ignore" });
-
-let wsUrl = null;
-for (let i = 0; i < 80; i++) {
-  try {
-    const targets = await (await fetch("http://127.0.0.1:" + debugPort + "/json/list")).json();
-    const page = targets.find((t) => t.type === "page");
-    if (page) { wsUrl = page.webSocketDebuggerUrl; break; }
-  } catch (e) { /* not up yet */ }
-  await sleep(250);
-}
-
+// KAPALA_BLOCK_ENGINE=1 reproduces the CI runner that cannot reach the CDN the
+// Python runtime comes from, so the failure message can be read rather than guessed.
+const extraArgs = process.env.KAPALA_BLOCK_ENGINE
+  ? ["--host-resolver-rules=MAP cdn.jsdelivr.net 127.0.0.1, MAP fastly.jsdelivr.net 127.0.0.1, MAP unpkg.com 127.0.0.1"]
+  : [];
+const launched = launchChrome(debugPort, ["--no-sandbox", "--disable-gpu",
+  "--disable-dev-shm-usage", "--window-size=1280,900", ...extraArgs]);
+const wsUrl = await waitForPageTarget(debugPort, launched);
 const ws = new WebSocket(wsUrl);
 let nextId = 1;
 const pending = new Map();
@@ -109,10 +105,31 @@ async function waitFor(expression, pattern, deadlineMs = 120000) {
 }
 
 const OUT = "(document.getElementById('out')||{}).textContent||''";
+const STATUS = "(document.getElementById('status')||{}).textContent||''";
+
+/* The engine is a 10 MB Python runtime from a CDN. A cold runner can fail to
+   fetch it, and that is a different failure from a scan that produced nothing:
+   say which one happened, and what the page said while it waited. */
+const ENGINE = "document.documentElement.dataset.engine || ''";
+const ENGINE_DEADLINE = Number(process.env.KAPALA_ENGINE_DEADLINE_MS || 180000);
+async function engineReady() {
+  const state = await waitFor(ENGINE, /ready|failed/, ENGINE_DEADLINE);
+  if (state === "ready") return state;
+  const status = await evaluate(STATUS).catch(() => "");
+  const hint = await evaluate("(document.getElementById('hint')||{}).textContent||''").catch(() => "");
+  throw new Error("the engine never became ready after " + Math.round(ENGINE_DEADLINE / 1000) + "s: data-engine=" +
+    JSON.stringify(state || "(unset)") + ", the page says " + JSON.stringify(status || "(nothing)") +
+    (hint ? ", hint " + JSON.stringify(hint) : "") +
+    ". The Python runtime is a ~10 MB download from a CDN, so this is the engine failing to load, not the scan producing nothing.");
+}
 
 try {
   await navigate(base + "console.html?run=1&trace=examples/sample-trace.jsonl");
+  const engine = await engineReady();
   const sample = await waitFor(OUT, /7 findings/);
+  if (!/7 findings/.test(sample)) {
+    console.log("      the engine reported: " + engine);
+  }
   check(/7 findings/.test(sample), "cold load of the entry URL scanned with no press: " +
     ((sample.match(/^\d+ events in .*$/m) || [sample.slice(-90)])[0]));
   const hint = await evaluate("(document.getElementById('hint')||{}).textContent||''");
@@ -136,9 +153,9 @@ try {
   failures += 1;
 } finally {
   ws.close();
-  chrome.kill();
-  http.kill();
+  await cleanupChrome(launched);
+  await stopProcessGroup(http, "http server");
 }
 
-console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed");
+console.log(failures ? "\n" + failures + " arrival checks failed" : "\narrival checks passed on " + chromeVersion() + " (" + ciChromeNote() + "); " + reapedSummary() + ")");
 process.exit(failures ? 1 : 0);

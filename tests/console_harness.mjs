@@ -94,11 +94,8 @@ globalThis.FileReader = class {
   }
 };
 globalThis.fetch = async (url) => {
-  // console.html stamps every asset with ?v=<hash> so a browser cannot serve a
-  // cached copy of a file the page has moved past. The query is not part of the
-  // path on disk: joining the whole string found no file, the bundle came back
-  // empty, and the harness reported "the rule bundle is empty" on 6f7170b while
-  // the page itself was fine.
+  // the console stamps every fetched asset with ?v=<hash of the file>, so the
+  // stub resolves the path and ignores the version token, exactly as a server does
   const file = path.join(ROOT, String(url).split("?")[0]);
   if (!fs.existsSync(file)) return { ok: false, status: 404, text: async () => "", json: async () => ({}) };
   const text = fs.readFileSync(file, "utf8");

@@ -18,7 +18,7 @@ import { spawn, execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const CHROME = ["/usr/bin/google-chrome", "/usr/bin/google-chrome-stable", "/usr/bin/chromium"].find((p) => fs.existsSync(p));
+import { CHROME, chromeVersion, ciChromeNote, launchChrome, waitForPageTarget, cleanupChrome, stopProcessGroup, reapedSummary } from "./chrome.mjs";
 const WIDTH = 390;
 const HEIGHT = 844;
 
@@ -39,19 +39,17 @@ function freePort() {
   });
 }
 
+console.log("chrome: " + chromeVersion());
 const httpPort = await freePort();
 const debugPort = await freePort();
-const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore" });
-const chrome = spawn(CHROME, [
-  "--headless=new",
-  "--remote-debugging-port=" + debugPort,
+const http = spawn("python3", ["-m", "http.server", String(httpPort), "--bind", "127.0.0.1"], { cwd: ROOT, stdio: "ignore", detached: true });
+const launched = launchChrome(debugPort, [
   "--no-sandbox",
   "--disable-gpu",
   "--disable-dev-shm-usage",
   "--hide-scrollbars",
   "--window-size=" + WIDTH + "," + HEIGHT,
-  "about:blank",
-], { stdio: "ignore" });
+]);
 
 let failures = 0;
 function check(condition, message) {
@@ -64,16 +62,7 @@ function check(condition, message) {
 }
 
 try {
-  let wsUrl = null;
-  for (let i = 0; i < 80; i++) {
-    try {
-      const targets = await (await fetch("http://127.0.0.1:" + debugPort + "/json/list")).json();
-      const page = targets.find((t) => t.type === "page");
-      if (page) { wsUrl = page.webSocketDebuggerUrl; break; }
-    } catch (e) { /* not up yet */ }
-    await sleep(250);
-  }
-  if (!wsUrl) throw new Error("chrome did not expose a page target");
+  const wsUrl = await waitForPageTarget(debugPort, launched, { sleep });
 
   const ws = new WebSocket(wsUrl);
   let nextId = 1;
@@ -195,9 +184,9 @@ try {
   console.log("FAIL  " + error.message);
   failures += 1;
 } finally {
-  chrome.kill();
-  http.kill();
+  await cleanupChrome(launched);
+  await stopProcessGroup(http, "http server");
 }
 
-console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed");
+console.log(failures ? "\n" + failures + " layout checks failed" : "\n390x844 layout checks passed on " + chromeVersion() + " (" + ciChromeNote() + "); " + reapedSummary() + ")");
 process.exit(failures ? 1 : 0);
