@@ -1,0 +1,4 @@
+{
+  "count": 82,
+  "reason": "recorded when the count guard was added: the suite as it stands at this commit, with one test skipped for a missing browser"
+}
