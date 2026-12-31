@@ -34,6 +34,11 @@ EMAIL = "samrudhdwivedula12@gmail.com"
 # Other names that are still him, each valid only with EMAIL: the GitHub handle the
 # web editor writes, and his first name alone, which an earlier commit used. The
 # email check is unconditional, so any of these with another address still fails.
+# Known history, recorded so a future sweep reads it here instead of rediscovering it and
+# worrying: c60e052 and fcf57d5 (25 Dec) carry the name "Samrudh2006" with his Gmail
+# address, from before the identity was set anywhere. The address is his, so they are his;
+# a name variant is cosmetic and the address is identity. Nothing else in this history
+# needs that allowance.
 ALSO_HIS_NAMES = ("Samrudh2006", "Samrudh")
 
 # GitHub's web-flow identity, which is the committer on a pull-request merge made in
