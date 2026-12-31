@@ -69,6 +69,13 @@ def run(label, command, cwd=ROOT):
     print("\n== " + label + "\n   " + " ".join(command), flush=True)
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
     output = (result.stdout or "") + (result.stderr or "")
+    if result.returncode == 3:
+        # cannot decide: the subject was absent, not wrong. Not a pass, and not the same
+        # fault as a wrong answer - the two are reported differently so a reader can tell
+        # "I could not look" from "I looked and it is broken".
+        print(output.rstrip())
+        print("   CANNOT DECIDE (exit 3)")
+        return None
     if result.returncode != 0:
         print(output.rstrip())
         print("   FAIL (exit %d)" % result.returncode)
@@ -183,16 +190,23 @@ def main():
         print("\n== console checks\n   SKIPPED: node is not installed, so the console is unproven here")
 
     failed = [name for name, ok in results if ok is False]
-    skipped = [name for name, ok in results if ok is None]
+    skipped = [name for name, ok in results if ok is None]  # exit 3, or node absent
+    # An aggregate inherits the codes of what it aggregates: 1 when something is wrong, 3 when
+    # nothing failed but something could not be decided, 0 only when everything decided and
+    # agreed. Flattening the two makes a gate red for reasons nobody can act on.
     print(
         "\n%d passed, %d failed, %d skipped"
         % (len(results) - len(failed) - len(skipped), len(failed), len(skipped))
     )
     for name in skipped:
-        print("  skipped: " + name)
+        print("  cannot decide: " + name)
     for name in failed:
         print("  failed:  " + name)
-    return 1 if failed else 0
+    if failed:
+        return 1
+    # nothing wrong, but something was not answered: 3, so a caller can tell this from a
+    # pass and from a fault, and can retry it without guessing
+    return 3 if skipped else 0
 
 
 if __name__ == "__main__":
