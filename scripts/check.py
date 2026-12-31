@@ -113,6 +113,16 @@ LABELS = {
 }
 
 
+# A check script on disk that runs in no path looks like coverage because the file exists.
+# Each name here has to say where it does run instead, and check_guard_register.py fails on
+# a guard in neither this map nor the run, and on a name here that is not a guard at all.
+SKIP = {
+    "check_all.py": "an alias that runs this runner; a runner cannot run itself",
+    "check_staged.py": "runs from commit.py on every commit, where the staged intent exists; "
+                       "check_worktree_matches_index.py covers the half that runs without one",
+}
+
+
 def guards():
     """Every check this runner runs, as (path, argv) pairs.
 
@@ -156,6 +166,12 @@ def guards():
         # together, because either half alone passes a tree that is already wrong.
         (os.path.join(ROOT, "scripts"),
          [python, os.path.join(ROOT, "scripts", "check_page_complete.py")]),
+        (os.path.join(ROOT, "scripts", "check_checkout_bytes.py"),
+         [python, os.path.join(ROOT, "scripts", "check_checkout_bytes.py")]),
+        (os.path.join(ROOT, "scripts", "check_suite_count.py"),
+         [python, os.path.join(ROOT, "scripts", "check_suite_count.py")]),
+        (os.path.join(ROOT, "scripts", "check_guard_register.py"),
+         [python, os.path.join(ROOT, "scripts", "check_guard_register.py")]),
         (os.path.join(ROOT, "kapala.py"),
          [python, os.path.join(ROOT, "kapala.py"), "selftest"]),
         (os.path.join(ROOT, "tests"),
