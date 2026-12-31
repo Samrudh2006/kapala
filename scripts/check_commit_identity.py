@@ -78,6 +78,19 @@ def history(limit=None):
     return rows
 
 
+def shallow_clone(root: str = ROOT) -> bool:
+    """True when this clone cannot see its own history.
+
+    A shallow clone answers with the commits it has and reads green while seeing one: a true
+    number and a false claim. Measured across the fleet on 2026-12-31, four repositories did
+    exactly that in a --depth 1 checkout. Refusing is the third answer, and it is exit 3 so a
+    harness can tell "cannot decide" from "the code is wrong".
+    """
+    out = subprocess.run(["git", "-C", root, "rev-parse", "--is-shallow-repository"],
+                         capture_output=True, text=True)
+    return out.stdout.strip() == "true"
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only the newest N commits")
@@ -87,6 +100,14 @@ def main():
         help="report the identity a commit made here would carry right now",
     )
     args = parser.parse_args()
+    if not getattr(args, "staged_identity", False) and shallow_clone():
+        # The scope is named, not formatted from a flag: a refusal with a number in it can print
+        # a wrong one, and this branch is only reached by a reader in a fresh shallow clone.
+        print("REFUSED: this clone is shallow, so the commits in this clone are not the history "
+              "this check reads. A shallow clone answers with the commits it has and reads green "
+              "while seeing one. Fetch the full history - actions/checkout with fetch-depth: 0, "
+              "or git fetch --unshallow - and run again.", file=sys.stderr)
+        return 3
 
     if not os.path.isdir(os.path.join(ROOT, ".git")):
         print("SKIP: not a git checkout, so there is no history to read")
