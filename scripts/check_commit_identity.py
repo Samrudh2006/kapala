@@ -91,6 +91,48 @@ def shallow_clone(root: str = ROOT) -> bool:
     return out.stdout.strip() == "true"
 
 
+def coauthor_problems():
+    """A Co-Authored-By trailer names a second author, and no commit here has one."""
+    out = git("log", "--format=%H%x00%B%x00END")
+    found = []
+    for chunk in out.split("\x00END\x00"):
+        if not chunk.strip():
+            continue
+        sha, _, body = chunk.partition("\x00")
+        for line in body.splitlines():
+            if line.strip().lower().startswith("co-authored-by:"):
+                found.append("commit %s carries a co-author trailer (%s); every commit here is "
+                             "his alone" % (sha[:10], line.strip()[:60]))
+                break
+    return found
+
+
+def tag_problems():
+    """An annotated tag has its own tagger, and the commit check does not cover it.
+
+    sakshi's v0.1.0 was created by an agent identity while the commit it pointed at was
+    clean, so a tag is read here rather than assumed to inherit its commit's identity.
+    """
+    out = git("for-each-ref", "refs/tags",
+              "--format=%(refname:short)%00%(taggername)%00%(taggeremail)")
+    found = []
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        name, _, rest = line.partition("\x00")
+        tagger_name, _, tagger_email = rest.partition("\x00")
+        if not tagger_email.strip():
+            continue  # a lightweight tag has no tagger of its own
+        found += problems(tagger_name, tagger_email.strip("<> "), "tagger", "tag " + name)
+    return found
+
+
+def taggers():
+    out = git("for-each-ref", "refs/tags",
+              "--format=%(refname:short) by %(taggername) %(taggeremail)")
+    return ", ".join(line for line in out.splitlines() if line.strip())
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=None, help="only the newest N commits")
@@ -141,6 +183,9 @@ def main():
         else:
             failures.extend(problems(committer_name, committer_email, "committer", ref))
 
+    failures.extend(coauthor_problems())
+    failures.extend(tag_problems())
+
     if failures:
         print("%d commits read, %d identity problems:" % (len(rows), len(failures)))
         for line in failures[:40]:
@@ -149,10 +194,13 @@ def main():
             print("  ... and %d more" % (len(failures) - 40))
         return 1
 
+    tags = taggers()
     print(
         "%d commits read, author and committer are his on every one"
         % len(rows)
         + (" (%d web-flow merge committers allowed)" % merges if merges else "")
+        + "; no co-author trailer; "
+        + ("tag identity: " + tags if tags else "no tag to check")
     )
     return 0
 
