@@ -140,6 +140,8 @@ def guards():
     """
     python = sys.executable
     found = [
+        (os.path.join(ROOT, "scripts", "check_guards.py"),
+         [python, os.path.join(ROOT, "scripts", "check_guards.py")]),
         (os.path.join(ROOT, "scripts", "check_commit_identity.py"),
          [python, os.path.join(ROOT, "scripts", "check_commit_identity.py")]),
         (os.path.join(ROOT, "scripts", "check_asset_stamps.py"),

@@ -39,7 +39,7 @@ SKIP_DIRS = {"node_modules", ".git", "__pycache__", ".venv", "venv"}
 # The reference implementation and the tests that prove this check can fail both contain
 # the markers as text; scanning them would report the guard as its own violation.
 SKIP_FILES = {"scripts/check_browser_teardown.py", "scripts/browser_session.py",
-              "tests/test_browser_teardown.py"}
+              "tests/test_browser_teardown.py", "scripts/check_guards.py"}
 
 LAUNCH = [
     re.compile(r"chromium\.launch\s*\("),
