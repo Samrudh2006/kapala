@@ -237,6 +237,25 @@ def _break_page_complete_writer() -> str:
     return "a writer that truncates before it fills"
 
 
+def _break_page_complete_existing_writer() -> str:
+    """Add a truncating write to a writer that already routes one write atomically.
+
+    This is the case that used to be ACCEPTED: the guard skipped any file that
+    mentioned atomic_io anywhere, so the fault went in beside a compliant write
+    and nothing looked at the line.
+    """
+    rel = "scripts/make_chart.py"
+    text = _text(rel)
+    marker = "\ndef main("
+    if marker not in text:
+        raise CaseUnbuildable("%s has no main() to add a writer beside" % rel)
+    planted = ('\n\ndef _planted_writer(path, text):\n'
+               '    with open(path, "w") as fh:\n'
+               '        fh.write(text)\n')
+    _put_text(rel, text.replace(marker, planted + marker, 1))
+    return "a bare open inside a writer that already writes atomically"
+
+
 def _break_page_complete_json() -> str:
     """Leave a JSON a page reads half-written."""
     rel = "results/figures.json"
@@ -339,6 +358,8 @@ CASES = [
     dict(artefact="scripts/planted_writer.py", mutate=_break_page_complete_writer,
          guard="scripts/check_page_complete.py", args=[],
          touches=["scripts/planted_writer.py"]),
+    dict(artefact="scripts/make_chart.py", mutate=_break_page_complete_existing_writer,
+         guard="scripts/check_page_complete.py", args=[], touches=["scripts/make_chart.py"]),
     dict(artefact="results/figures.json", mutate=_break_page_complete_json,
          guard="scripts/check_page_complete.py", args=[], touches=["results/figures.json"]),
     dict(artefact="results/figures.json", mutate=_break_figure_value,

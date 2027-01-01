@@ -26,10 +26,12 @@ the list is short and printed on every run.
 from __future__ import annotations
 
 import glob
+import io
 import json
 import os
 import re
 import sys
+import tokenize
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -63,6 +65,27 @@ JSON_PAGES = {
     "results/rules-index.json": None,     # a list: parsing is the proof it finished
     "results/sample-scan.json": "findings",
 }
+
+
+def _prose_spans(source: str) -> list:
+    """Character spans of every comment and string literal in a file."""
+    offsets = [0]
+    for line in source.splitlines(keepends=True):
+        offsets.append(offsets[-1] + len(line))
+
+    def absolute(position) -> int:
+        row, column = position
+        row = min(max(row - 1, 0), len(offsets) - 1)
+        return offsets[row] + column
+
+    spans = []
+    try:
+        for token in tokenize.generate_tokens(io.StringIO(source).readline):
+            if token.type in (tokenize.COMMENT, tokenize.STRING):
+                spans.append((absolute(token.start), absolute(token.end)))
+    except (tokenize.TokenError, IndentationError):
+        return spans
+    return spans
 
 
 def pages(root: str = ROOT) -> list:
@@ -107,24 +130,34 @@ def problems(root: str = ROOT) -> list:
                 if not handle.read().endswith(b"\n"):
                     found.append("%s does not end with a newline: the tail of it is missing" % rel)
     # The list above is typed by hand, so on its own it knows nothing about a writer added
-    # tomorrow. This is the derived half: every script that opens a file for writing has to be
-    # either routed through atomic_io or carrying an exemption with its reason at the site.
-    # A write-mode open in neither is the failure, whether or not anyone remembered the list.
+    # tomorrow. This is the derived half: every write-mode open in this repository has to be
+    # either routed through atomic_io or carrying an exemption with its reason at that site.
+    # The check is per site, not per file: a script that routes one write through atomic_io
+    # and truncates another was passing whole, which is the hole a planted writer found -
+    # the fault landed in the file and the guard never looked at the line.
     for path in sorted(glob.glob(os.path.join(root, "scripts", "*.py"))):
         rel = os.path.relpath(path, root)
         if rel == os.path.join("scripts", "atomic_io.py"):
             continue
         with open(path, encoding="utf-8", errors="replace") as handle:
             source = handle.read()
-        if not WRITE_OPEN.search(source):
-            continue
-        if "atomic_io.write_text" in source:
-            continue
-        if EXEMPT.search(source):
-            continue
-        found.append("%s opens a file for writing and neither routes it through "
-                     "atomic_io.write_text nor declares an exemption with its reason "
-                     "(# atomic-io-exempt: ...)" % rel)
+        lines = source.splitlines()
+        # A match inside a comment or a string is prose about a write, not a write: this
+        # guard's own docstring quotes the pattern, and a case that plants a writer holds
+        # one as text. tokenize tells them apart from a real call.
+        prose = _prose_spans(source)
+        for match in WRITE_OPEN.finditer(source):
+            if any(start <= match.start() < end for start, end in prose):
+                continue
+            number = source.count("\n", 0, match.start()) + 1
+            # The site itself and the two lines above it: an exemption has to be at the
+            # open it excuses, so a file-wide comment cannot excuse a later write.
+            window = "\n".join(lines[max(0, number - 3):number])
+            if EXEMPT.search(window):
+                continue
+            found.append("%s:%d opens a file for writing and neither routes it through "
+                         "atomic_io.write_text nor declares an exemption at that site "
+                         "(# atomic-io-exempt: ...)" % (rel, number))
     for name in WRITERS:
         path = os.path.join(root, name)
         if not os.path.exists(path):
