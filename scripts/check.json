@@ -1,4 +1,6 @@
 {
+ "skip_floor": 2,
+ "skip_floor_note": "How many check scripts may be skipped. It may fall freely and may rise only with this number raised in the same commit, because a guard added to SKIP stops running while every summary still reads green.",
  "ci_parity_exceptions": {},
  "ci_parity_note": "No declarations today: every check CI runs is already run by the runner, and this block exists so the next check added cannot be invisible. An entry here means a check CI runs that this runner cannot, and it has to carry the reason."
 }

@@ -117,9 +117,17 @@ LABELS = {
 # Each name here has to say where it does run instead, and check_guard_register.py fails on
 # a guard in neither this map nor the run, and on a name here that is not a guard at all.
 SKIP = {
-    "check_all.py": "an alias that runs this runner; a runner cannot run itself",
-    "check_staged.py": "runs from commit.py on every commit, where the staged intent exists; "
-                       "check_worktree_matches_index.py covers the half that runs without one",
+    "check_all.py": {
+        "reason": "an alias that runs this runner; a runner cannot run itself",
+        "runs_by": "every other guard here runs from this runner, and CI runs it directly",
+        "owner": "this lane",
+    },
+    "check_staged.py": {
+        "reason": "it reads what a commit intends, and there is no intent until a commit exists",
+        "runs_by": "commit.py on every commit; check_worktree_matches_index.py covers the half "
+                   "that runs without one",
+        "owner": "this lane",
+    },
 }
 
 
