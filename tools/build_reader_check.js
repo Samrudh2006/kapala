@@ -151,6 +151,12 @@ function judge() {
   if (short && !text.includes(short) && !text.toUpperCase().includes(short.toUpperCase())) {
     problems.push("build.json names commit " + short + " and the page never shows it");
   }
+  // The line's third fact: the page's own hash from the record, so a reader can compare the
+  // page they are reading with the one the record describes.
+  const pageHash = build.files && build.files["index.html"] ? String(build.files["index.html"]).slice(0, 7) : "";
+  if (pageHash && !text.includes(pageHash)) {
+    problems.push("the record hashes index.html at " + pageHash + " and the page does not show it");
+  }
   if (VERBOSE) console.log("rendered: " + text.slice(0, 2000));
   if (problems.length) {
     problems.forEach((p) => console.error("READER: " + p));

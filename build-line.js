@@ -23,7 +23,13 @@
         el.textContent = "build record is incomplete: no commit, time or file count to show";
         return;
       }
-      el.textContent = "build " + sha.slice(0, 7) + " generated " + when + ", " + files + " files hashed";
+      // A count says how many files the record covers; it does not say whether the page a
+      // reader is looking at is the one the record describes. The hash of index.html does,
+      // and it comes from the record the page already fetches - never computed here, so
+      // there is one writer of that fact.
+      var page = (b && b.files && b.files["index.html"]) ? String(b.files["index.html"]) : "";
+      el.textContent = "build " + sha.slice(0, 7) + " generated " + when + ", " + files + " files hashed"
+        + (page ? " \u00b7 page " + page.slice(0, 7) : "");
     }).catch(function () {
       el.textContent = "build record unavailable";
     });
