@@ -33,7 +33,7 @@ import atomic_io
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 # Assets a page asks for with href/src.
-LINKED = ("style.css", "art/scan-output.png", "art/scan-output-390.png")
+LINKED = ("style.css", "build-line.js", "art/scan-output.png", "art/scan-output-390.png")
 # Assets console.html fetches by URL and writes into the Python filesystem.
 FETCHED = (
     "kapala.py",

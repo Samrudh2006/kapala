@@ -111,9 +111,14 @@ const sandbox = {
 };
 sandbox.window = sandbox; sandbox.globalThis = sandbox; sandbox.self = sandbox;
 
-const appPath = path.join(ROOT, "app.js");
+// The page's own script is not always called app.js: kapala's page script is inline and
+// the build line lives in build-line.js. --script names it; the default stays app.js so
+// this file is still ganana's, unchanged in what it checks.
+const scriptArg = process.argv.slice(2).find((a) => a.startsWith("--script="));
+const scriptName = scriptArg ? scriptArg.slice("--script=".length) : "app.js";
+const appPath = path.join(ROOT, scriptName);
 const buildPath = path.join(ROOT, "build.json");
-if (!fs.existsSync(appPath)) { console.error("NOTHING TO CHECK: there is no app.js in this repository"); process.exit(3); }
+if (!fs.existsSync(appPath)) { console.error("NOTHING TO CHECK: there is no " + scriptName + " in this repository"); process.exit(3); }
 if (!fs.existsSync(buildPath)) { console.error("NOTHING TO CHECK: there is no build.json, so the page cannot be meeting a build record"); process.exit(3); }
 const build = JSON.parse(fs.readFileSync(buildPath, "utf8"));
 const sha = String(build.sha || build.commit || "");
