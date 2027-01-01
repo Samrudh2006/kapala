@@ -466,3 +466,12 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
   .mo-w{display:inline-block;opacity:0;transform:translateY(6px);transition:opacity .28s ease-out,transform .28s ease-out}
   .mo-w.in{opacity:1;transform:none}
 }
+
+/* Reading progress: the bar is the reading position itself, not a decoration. scaleX runs
+   0 to 1 over the scroll, updated in a rAF from a passive listener, and the acceptance is
+   read from the computed transform at five scroll positions. */
+.progress{position:fixed;top:0;left:0;right:0;height:3px;z-index:30;pointer-events:none;background:transparent}
+.progress i{display:block;height:100%;background:var(--accent);transform:scaleX(0);transform-origin:0 50%}
+.btn-primary:hover{filter:brightness(1.06);transform:translateY(-1px)}
+.btn-primary{transition:filter .16s ease-out,transform .16s ease-out}
+@media (prefers-reduced-motion: reduce){ .btn-primary{transition:none} }

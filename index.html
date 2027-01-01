@@ -10,10 +10,11 @@
 <meta property="og:description" content="A rule pack that watches what an agent did, not what it was asked.">
 <meta property="og:image" content="art/scan-output.png">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=37016b8792">
+<link rel="stylesheet" href="style.css?v=8f39bd3d75">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 </head>
 <body>
+<div class="progress" aria-hidden="true"><i id="progress-bar"></i></div>
 <div class="wrap">
 
   <header class="top">
@@ -320,6 +321,31 @@ sigma</pre>
   </footer>
 </div>
 <script src="build-line.js?v=21fb0d0d61"></script>
+<script>
+/* Reading progress: the bar's scaleX is the reading position, 0 to 1, in a rAF from a
+   passive listener. It is its own block and unconditional - a position indicator is not a
+   decoration, and nesting it inside the reveal's reduced-motion guard is how a declared
+   motion ends up never running. */
+(function () {
+  var bar = document.getElementById("progress-bar");
+  if (!bar) return;
+  var ticking = false;
+  function paint() {
+    ticking = false;
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    var p = h > 0 ? Math.min(1, Math.max(0, (window.scrollY || window.pageYOffset || 0) / h)) : 0;
+    bar.style.transform = "scaleX(" + p.toFixed(4) + ")";
+  }
+  function onScroll() {
+    if (ticking) return;
+    ticking = true;
+    window.requestAnimationFrame(paint);
+  }
+  window.addEventListener("scroll", onScroll, { passive: true });
+  window.addEventListener("resize", onScroll, { passive: true });
+  paint();
+})();
+</script>
 <script>
 /* The reveal: the headline arrives word by word, then each section as it comes into view.
    Measured the way the standard says to - the first word's computed opacity at 120 ms and
