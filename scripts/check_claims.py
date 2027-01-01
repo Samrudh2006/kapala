@@ -11,7 +11,15 @@ message named, is the block there, does the phone source exist. The claims live 
 claims.json next to this file, one per line of the commit message that could be a
 lie.
 
-    python3 scripts/check_claims.py            # against the served page
+    python3 scripts/check_claims.py            # the served page: a deploy check
+    python3 scripts/check_claims.py --local    # the checkout: what CI and the runner can see
+
+The default reads the deployed page, because a claim is about what a visitor gets.
+A fetch that fails is CANNOT DECIDE (exit 3), never a fall back to the checkout:
+a green that came from reading a different page than the one it names is the
+deploy-timing red this repository already paid for once. CI runs --local on the
+commit, and .github/workflows/deploy-claims.yml runs the served-page check on a
+schedule, which is where a deploy check belongs.            # against the served page
     python3 scripts/check_claims.py --local    # against the checkout, no network
 
 It falls back to the checkout when the fetch fails, and says which it read, so a
@@ -78,15 +86,17 @@ def main() -> int:
         if page not in cache:
             if args.local:
                 with open(os.path.join(ROOT, page), encoding="utf-8") as fh:
-                    cache[page] = (fh.read(), "local")
+                    cache[page] = (fh.read(), "the checkout")
             else:
-                text, error = fetch((BASE % repo) + page + "?claims=1")
+                url = (BASE % repo) + page + "?claims=1"
+                text, error = fetch(url)
                 if error:
-                    with open(os.path.join(ROOT, page), encoding="utf-8") as fh:
-                        cache[page] = (fh.read(), "local (fetch failed: %s)" % error[:60])
-                        source_note = "the checkout (network unavailable)"
-                else:
-                    cache[page] = (text, "served")
+                    print("CANNOT DECIDE: %s could not be read (%s), so no claim about the "
+                          "served page is checked here. This is a deploy check: pass --local "
+                          "to check the checkout instead." % (url, error[:120]),
+                          file=sys.stderr)
+                    return 3
+                cache[page] = (text, "the served page")
         html, where = cache[page]
         scope = html
         if claim.get("section"):

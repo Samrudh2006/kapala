@@ -1,8 +1,10 @@
 {
  "skip_floor": 2,
  "skip_floor_note": "How many check scripts may be skipped. It may fall freely and may rise only with this number raised in the same commit, because a guard added to SKIP stops running while every summary still reads green.",
- "ci_parity_exceptions": {},
- "ci_parity_note": "No declarations today: every check CI runs is already run by the runner, and this block exists so the next check added cannot be invisible. An entry here means a check CI runs that this runner cannot, and it has to carry the reason.",
+ "ci_parity_exceptions": {
+  "check_claims.py": "CI runs the served-page check in .github/workflows/deploy-claims.yml on a schedule and on demand, not on the commit: a deploy has not happened when the commit is being checked, so on the commit the same script is run with --local by scripts/check.py and reads the checkout. Removing the workflow makes this declaration stale and the parity guard fails."
+ },
+ "ci_parity_note": "One declaration: check_claims.py, which is a deploy check by design and runs on a schedule against the served page. Everything else CI runs is run by the local runner.",
  "guard_fault_cases_floor": 16,
  "guard_fault_cases_note": "How many guards scripts/check_guards.py must see refuse a broken artefact. It may rise freely and may fall only with this number lowered in the same commit, because a case that stops refusing, or is deleted, turns a guard that can fail back into a script that prints OK."
 }

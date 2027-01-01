@@ -159,7 +159,7 @@ def guards():
         (os.path.join(ROOT, "scripts", "measure_blind_spot.py"),
          [python, os.path.join(ROOT, "scripts", "measure_blind_spot.py"), "--check"]),
         (os.path.join(ROOT, "scripts", "check_claims.py"),
-         [python, os.path.join(ROOT, "scripts", "check_claims.py")]),
+         [python, os.path.join(ROOT, "scripts", "check_claims.py"), "--local"]),
         (os.path.join(ROOT, "scripts"),
          [python, os.path.join(ROOT, "scripts", "check_browser_teardown.py")]),
         (os.path.join(ROOT, "scripts"),
