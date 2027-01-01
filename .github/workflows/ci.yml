@@ -45,3 +45,6 @@ jobs:
           google-chrome --version || google-chrome-stable --version || chromium --version
       - name: rule pack, engine, results, page and console
         run: python scripts/check.py
+      # The guards prove the files match the record; this proves the page meets it.
+      - name: the page shows the build its record names
+        run: node tools/build_reader_check.js

@@ -22,6 +22,7 @@ failing build rather than a build nobody can identify.
 from __future__ import annotations
 
 import argparse
+import datetime
 import hashlib
 
 import file_bytes
@@ -29,6 +30,7 @@ import html
 import json
 import os
 import re
+import subprocess
 import sys
 import atomic_io
 
@@ -63,6 +65,24 @@ def local_assets() -> list[str]:
     return sorted(set(found))
 
 
+def head_commit() -> str:
+    """The full sha of the commit whose tree these files are."""
+    out = subprocess.run(["git", "-C", ROOT, "rev-parse", "HEAD"], capture_output=True, text=True)
+    return out.stdout.strip() if out.returncode == 0 else ""
+
+
+def utc_now() -> str:
+    return datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def commit_exists(sha: str) -> bool:
+    if not re.fullmatch(r"[0-9a-f]{40}", sha or ""):
+        return False
+    out = subprocess.run(["git", "-C", ROOT, "cat-file", "-e", sha + "^{commit}"],
+                         capture_output=True, text=True)
+    return out.returncode == 0
+
+
 def compute() -> dict:
     # Every page at the root, not only index.html: a build identity that covers one
     # page of three lets console.html change without the served build saying so.
@@ -75,7 +95,12 @@ def compute() -> dict:
     digest = hashlib.sha256()
     for path in sorted(files):
         digest.update(("%s %s\n" % (path, files[path])).encode())
-    return {"schema": 1, "page_hash": digest.hexdigest(), "files": files}
+    # commit and generated are the standard's two required facts beside the files: a reader
+    # asking "which build is this" gets a sha and a time, not a hash they cannot look up.
+    # The record is written after the commit it names, because that is the only order in
+    # which it can name one at all.
+    return {"schema": 1, "commit": head_commit(), "generated": utc_now(),
+            "page_hash": digest.hexdigest(), "files": files}
 
 
 def main() -> int:
@@ -90,6 +115,18 @@ def main() -> int:
             return 1
         with open(BUILD, encoding="utf-8") as fh:
             have = json.load(fh)
+        problems = []
+        if not commit_exists(str(have.get("commit", ""))):
+            problems.append("build.json names commit %r, which is not a 40-hex commit in this "
+                            "repository" % (have.get("commit"),))
+        generated = str(have.get("generated", ""))
+        if not re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", generated):
+            problems.append("build.json's generated is %r, which is not a UTC ISO-8601 time"
+                            % (generated,))
+        if problems:
+            for problem in problems:
+                print("BUILD: " + problem, file=sys.stderr)
+            return 1
         if have.get("page_hash") != want["page_hash"]:
             changed = [p for p in want["files"]
                        if have.get("files", {}).get(p) != want["files"][p]]
@@ -97,8 +134,9 @@ def main() -> int:
                   % (len(changed), ", ".join(changed[:6]) or "the file list itself"),
                   file=sys.stderr)
             return 1
-        print("build.json: %d file(s) hashed, page_hash %s matches the page at HEAD"
-              % (len(want["files"]), want["page_hash"][:12]))
+        print("build.json: commit %s, generated %s, %d file(s) hashed, page_hash %s matches the "
+              "page at HEAD" % (str(have.get("commit"))[:12], have.get("generated"),
+                                len(want["files"]), want["page_hash"][:12]))
         return 0
     atomic_io.write_text(BUILD, json.dumps(want, indent=2, sort_keys=True) + "\n")
     print("build.json written: %d file(s), page_hash %s"
