@@ -10,7 +10,7 @@
 <meta property="og:description" content="A rule pack that watches what an agent did, not what it was asked.">
 <meta property="og:image" content="art/scan-output.png">
 <meta property="og:type" content="website">
-<link rel="stylesheet" href="style.css?v=32b34421a4">
+<link rel="stylesheet" href="style.css?v=37016b8792">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230a0b0d'/%3E%3Cpath d='M16 6 L25 10 V17 C25 22 21 25 16 27 C11 25 7 22 7 17 V10 Z' fill='none' stroke='%233ddc97' stroke-width='2.5'/%3E%3C/svg%3E">
 </head>
 <body>
@@ -320,6 +320,43 @@ sigma</pre>
   </footer>
 </div>
 <script src="build-line.js?v=21fb0d0d61"></script>
+<script>
+/* The reveal: the headline arrives word by word, then each section as it comes into view.
+   Measured the way the standard says to - the first word's computed opacity at 120 ms and
+   again after load, and the computed transition-delay, which a `transition: none !important`
+   somewhere else would flatten to zero without this code changing at all. */
+(function () {
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (reduce || !('IntersectionObserver' in window)) return;
+  var h1 = document.querySelector('h1');
+  if (h1 && h1.children.length === 0) {
+    var words = h1.textContent.split(/(\s+)/), out = '', n = 0;
+    for (var i = 0; i < words.length; i++) {
+      if (/^\s+$/.test(words[i]) || !words[i]) { out += words[i]; continue; }
+      out += '<span class="mo-w" style="transition-delay:' + Math.min(n * 24, 260) + 'ms">' + words[i] + '</span>';
+      n++;
+    }
+    h1.innerHTML = out;
+    requestAnimationFrame(function () {
+      var ws = h1.querySelectorAll('.mo-w');
+      for (var j = 0; j < ws.length; j++) ws[j].classList.add('in');
+    });
+  }
+  var secs = document.querySelectorAll('.wrap > section');
+  var io = new IntersectionObserver(function (entries) {
+    entries.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      e.target.classList.add('in');
+      io.unobserve(e.target);
+    });
+  }, { rootMargin: '0px 0px -8% 0px', threshold: 0.06 });
+  for (var k = 0; k < secs.length; k++) {
+    if (secs[k].classList.contains('hero')) continue;
+    secs[k].classList.add('mo');
+    io.observe(secs[k]);
+  }
+})();
+</script>
 <script>
 document.querySelectorAll('.copy').forEach(function (b) {
   b.addEventListener('click', function () {

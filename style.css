@@ -443,3 +443,26 @@ section h3 { font-size: 16px; margin: 26px 0 10px; color: #d7dde5; }
   .chart-text-label { color: var(--fg); }
   .chart-text-value { color: var(--fg); font-family: var(--mono, monospace); font-weight: 600; }
 }
+
+/* Twelve columns at 1440 and one at 390, read back from the computed grid-template-columns
+   in the browser rather than from this rule: a section whose grid resolves to two tracks is
+   a section that is not on the grid. Prose stops at eight of the twelve; tables and figures
+   take all of them. */
+.wrap > section{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;align-items:start}
+.wrap > section > *{grid-column:1/-1;min-width:0}
+.wrap > section > p, .wrap > section > ul, .wrap > section > .lede, .wrap > section > .sub{grid-column:1/span 8}
+@media (max-width:820px){
+  .wrap > section{grid-template-columns:1fr;column-gap:0}
+  .wrap > section > *, .wrap > section > p, .wrap > section > ul, .wrap > section > .lede, .wrap > section > .sub{grid-column:1}
+}
+
+/* The reveal has to start somewhere: opacity 1 on both sides of the state change is a
+   transition with nothing to interpolate, and no event ever fires for it. The hidden state
+   is safe without JavaScript because .mo and the .mo-w spans are only ever created by the
+   script, and the whole block is inside the reduced-motion guard. */
+@media (prefers-reduced-motion: no-preference){
+  .mo{opacity:0;transform:translateY(10px);transition:opacity .3s ease-out,transform .3s ease-out}
+  .mo.in{opacity:1;transform:none}
+  .mo-w{display:inline-block;opacity:0;transform:translateY(6px);transition:opacity .28s ease-out,transform .28s ease-out}
+  .mo-w.in{opacity:1;transform:none}
+}
