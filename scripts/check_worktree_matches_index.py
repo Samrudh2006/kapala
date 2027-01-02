@@ -74,9 +74,12 @@ def main(argv=None) -> int:
     if not entries:
         print("worktree: git ls-files returned nothing", file=sys.stderr)
         return 1
-    # Files git already reports as changed are normal work in progress, not a lie
-    # from the stat cache. Only a file git calls clean while its content differs is a
-    # problem - that is the one that gets committed as "unmodified".
+    # Every tracked path is compared, including the ones git reports as changed. This guard used to
+    # skip those, on the reasoning that an edit in progress is visible and therefore not its
+    # business. That reasoning is wrong for the state it runs in: the build record is generated from
+    # the worktree and the commit carries the index, so a worktree edit at landing time produces a
+    # record describing bytes the commit does not contain. Measured 2027-01-02: an edit git reports
+    # left this guard green.
     dirty = set()
     status = subprocess.run(["git", "-C", ROOT, "status", "--porcelain", "--untracked-files=no"],
                             capture_output=True, text=True)
@@ -90,9 +93,15 @@ def main(argv=None) -> int:
         if not os.path.exists(full):
             problems.append("%s is in the index and not on disk" % path)
             continue
-        if worktree_sha(full) != index_sha(blob) and path not in dirty:
-            problems.append("%s differs from the blob the index holds (%s) and git calls it clean"
-                            % (path, blob[:12]))
+        if worktree_sha(full) != index_sha(blob):
+            if path in dirty:
+                problems.append("%s differs from the blob the index holds (%s) and git reports it "
+                                "modified - the worktree and the index are not the same bytes, so "
+                                "commit the edit or revert it before landing"
+                                % (path, blob[:12]))
+            else:
+                problems.append("%s differs from the blob the index holds (%s) and git calls it clean"
+                                % (path, blob[:12]))
     if problems:
         for problem in problems:
             print("worktree: " + problem, file=sys.stderr)
