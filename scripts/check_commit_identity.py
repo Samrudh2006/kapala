@@ -157,8 +157,12 @@ def main():
         return 3
 
     if not os.path.isdir(os.path.join(ROOT, ".git")):
-        print("SKIP: not a git checkout, so there is no history to read")
-        return 0
+        # A 0 here says "nothing to report" and "everything fine" with the same byte, and only
+        # the second is a check. There is no history in this tree, so the identity it exists to
+        # read was not read: cannot decide, with the reason.
+        print("cannot decide: not a git checkout, so there is no history to read and no identity "
+              "to check", file=sys.stderr)
+        return 3
 
     if args.staged_identity:
         name = git("config", "user.name").strip()
